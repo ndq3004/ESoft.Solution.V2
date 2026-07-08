@@ -1,0 +1,11 @@
+using ESoft.Contracts;
+using MediatR;
+
+namespace ESoft.Orders.Application;
+
+public sealed record CreateOrderCommand(
+    Guid CustomerId,
+    string ShipToAddress,
+    IReadOnlyCollection<OrderLine> Lines) : IRequest<CreateOrderResult>;
+
+public sealed record CreateOrderResult(Guid OrderId, decimal TotalAmount);

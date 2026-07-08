@@ -12,6 +12,8 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using ESoft.CRM.Domain.Interfaces.IGraph;
 using Azure.Messaging.ServiceBus;
+using ESoft.CRM.Application.Behaviors;
+using MediatR;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -56,11 +58,6 @@ builder.Services.AddSingleton<IGraphClient, ESoftGraphQLHttpClient>();
 
 builder.Services.AddSingleton<ICRMServiceClient, CRMServiceClient>();
 builder.Services.AddSingleton<IPIMServiceClient, PIMServiceClient>();
-builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(WriteRepository<>));
-builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
-builder.Services.AddScoped<IMessageBus, MassTransitMessagingBroker>();
-builder.Services.AddScoped<IDirectMessageBus, ServiceBusPublisher>();
-
 builder.Services.AddSingleton<ServiceBusClient>(sp =>
 {
     var connectionString = builder.Configuration.GetConnectionString("ServiceBus");
@@ -68,6 +65,13 @@ builder.Services.AddSingleton<ServiceBusClient>(sp =>
         TransportType = ServiceBusTransportType.AmqpWebSockets
     });
 });
+
+builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(WriteRepository<>));
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IMessageBus, MassTransitMessagingBroker>();
+builder.Services.AddScoped<IDirectMessageBus, ServiceBusPublisher>();
+
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();

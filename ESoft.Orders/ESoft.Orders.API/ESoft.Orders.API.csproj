@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MassTransit" Version="8.4.0" />
+    <PackageReference Include="MassTransit.RabbitMQ" Version="8.4.0" />
+    <PackageReference Include="MassTransit.Redis" Version="8.4.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.28" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ESoft.Contracts\ESoft.Contracts.csproj" />
+    <ProjectReference Include="..\ESoft.Orders.Application\ESoft.Orders.Application.csproj" />
+    <ProjectReference Include="..\ESoft.Orders.Domain\ESoft.Orders.Domain.csproj" />
+    <ProjectReference Include="..\ESoft.Orders.Infrastructure\ESoft.Orders.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

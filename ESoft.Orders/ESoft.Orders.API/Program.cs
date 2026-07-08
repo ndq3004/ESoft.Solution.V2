@@ -1,0 +1,52 @@
+using ESoft.Orders.Application;
+using ESoft.Orders.Application.Sagas;
+using ESoft.Orders.Domain;
+using ESoft.Orders.Infrastructure;
+using ESoft.Orders.Infrastructure.Consumers;
+using MassTransit;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<CreateOrderCommand>());
+builder.Services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
+
+builder.Services.AddMassTransit(config =>
+{
+    config.AddConsumer<CancelOrderConsumer>();
+    config.AddConsumer<SendOrderNotificationConsumer>();
+    config.AddSagaStateMachine<OrderStateMachine, OrderState>()
+        .RedisRepository(repository =>
+        {
+            var redis = builder.Configuration.GetSection("Redis");
+            repository.DatabaseConfiguration(redis.GetValue("ConnectionString", "localhost:6379"));
+            repository.KeyPrefix = redis.GetValue("KeyPrefix", "esoft:orders:saga:");
+        });
+
+    config.UsingRabbitMq((context, cfg) =>
+    {
+        var rabbit = builder.Configuration.GetSection("RabbitMq");
+        cfg.Host(rabbit.GetValue("Host", "localhost"), "/", host =>
+        {
+            host.Username(rabbit.GetValue("Username", "guest")!);
+            host.Password(rabbit.GetValue("Password", "guest")!);
+        });
+
+        cfg.ConfigureEndpoints(context);
+    });
+});
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+app.Run();

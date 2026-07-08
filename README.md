@@ -1,3 +1,44 @@
 # .NET version: 8.0
 # API to start: ESoft.CRM.API
 # Assignment link: https://esofttech.atlassian.net/wiki/external/YjRlMjg1MmUyMTQ4NDMyM2E5ZDkyNjRlNDBlM2JhOTc
+
+## Order Saga Demo
+
+This solution includes a MassTransit + RabbitMQ saga flow across:
+
+- `ESoft.Orders.API`
+- `ESoft.Orders.Application`
+- `ESoft.Orders.Domain`
+- `ESoft.Orders.Infrastructure`
+- `ESoft.Inventory.Worker`
+- `ESoft.Payments.Service`
+- `ESoft.Shippings.Worker`
+- shared message contracts in `ESoft.Contracts`
+
+RabbitMQ is the bus transport. Redis stores `OrderState` saga instances for the Orders orchestrator.
+`ESoft.Orders.API` is the composition root, `ESoft.Orders.Application` owns the MediatR commands and saga workflow, `ESoft.Orders.Domain` owns the order aggregate and repository contract, and `ESoft.Orders.Infrastructure` owns repository and MassTransit consumer adapters.
+
+Flow:
+
+`OrderSubmitted -> ReserveInventory -> ChargePayment -> ShipOrder -> SendOrderNotification`
+
+Compensation on shipping failure:
+
+`ShipmentFailed -> RefundPayment -> ReleaseInventory -> CancelOrder`
+
+Run RabbitMQ and Redis locally:
+
+```powershell
+docker compose -f docker-compose.saga.yml up -d
+```
+
+Run the four services in separate terminals:
+
+```powershell
+dotnet run --project ESoft.Orders\ESoft.Orders.API\ESoft.Orders.API.csproj
+dotnet run --project ESoft.Inventory\ESoft.Inventory.Worker\ESoft.Inventory.Worker.csproj
+dotnet run --project ESoft.Payments\ESoft.Payments.Service\ESoft.Payments.Service.csproj
+dotnet run --project ESoft.Shippings\ESoft.Shippings.Worker\ESoft.Shippings.Worker.csproj
+```
+
+Post to `POST /api/orders`. Use a `shipToAddress` containing `fail` to trigger the shipment-failure compensation path.
