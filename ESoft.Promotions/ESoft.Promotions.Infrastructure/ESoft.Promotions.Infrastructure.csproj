@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ESoft.Promotions.Application\ESoft.Promotions.Application.csproj" />
+    <ProjectReference Include="..\ESoft.Promotions.Domain\ESoft.Promotions.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -42,3 +42,15 @@ dotnet run --project ESoft.Shippings\ESoft.Shippings.Worker\ESoft.Shippings.Work
 ```
 
 Post to `POST /api/orders`. Use a `shipToAddress` containing `fail` to trigger the shipment-failure compensation path.
+
+## E-Commerce Services
+
+The solution also contains five independently deployable service foundations. Each service is split into Domain, Application, Infrastructure, and API assemblies:
+
+- `ESoft.Cart`: customer-cart operations with an in-memory repository.
+- `ESoft.Identity`: account registration and PBKDF2 credential verification.
+- `ESoft.Promotions`: promotion creation and discount evaluation.
+- `ESoft.Notifications`: channel-neutral notification delivery and status tracking.
+- `ESoft.Search`: product indexing, keyword search, filtering, and sorting.
+
+The infrastructure implementations are intentionally in-memory for local development and can be replaced behind their domain interfaces. Each API exposes Swagger in the Development environment and can be started with `dotnet run --project <path-to-api-csproj>`.

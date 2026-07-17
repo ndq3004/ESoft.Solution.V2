@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.28" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ESoft.Notifications.Application\ESoft.Notifications.Application.csproj" />
+    <ProjectReference Include="..\ESoft.Notifications.Domain\ESoft.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\ESoft.Notifications.Infrastructure\ESoft.Notifications.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
