@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ESoft.HealthCheck.Application\ESoft.HealthCheck.Application.csproj" />
+    <ProjectReference Include="..\ESoft.HealthCheck.Domain\ESoft.HealthCheck.Domain.csproj" />
+    <ProjectReference Include="..\ESoft.HealthCheck.Infrastructure\ESoft.HealthCheck.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
+

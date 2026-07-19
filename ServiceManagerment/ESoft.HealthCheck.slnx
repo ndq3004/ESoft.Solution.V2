@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="ESoft.HealthCheck.Application/ESoft.HealthCheck.Application.csproj" />
+  <Project Path="ESoft.HealthCheck.Desktop/ESoft.HealthCheck.Desktop.csproj" />
+  <Project Path="ESoft.HealthCheck.Domain/ESoft.HealthCheck.Domain.csproj" />
+  <Project Path="ESoft.HealthCheck.Infrastructure/ESoft.HealthCheck.Infrastructure.csproj" />
+  <Project Path="ESoft.HealthCheck.Tests/ESoft.HealthCheck.Tests.csproj" />
+</Solution>
