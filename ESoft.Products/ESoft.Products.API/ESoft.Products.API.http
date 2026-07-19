@@ -1,6 +1,6 @@
 @ESoft.Products.API_HostAddress = http://localhost:5204
 
-GET {{ESoft.Products.API_HostAddress}}/weatherforecast/
+GET {{ESoft.Products.API_HostAddress}}/health
 Accept: application/json
 
 ###

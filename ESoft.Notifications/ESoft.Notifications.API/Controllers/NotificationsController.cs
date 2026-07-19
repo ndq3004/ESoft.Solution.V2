@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ESoft.Notifications.API.Controllers;
 
 [ApiController]
-[Route("api/notifications")]
+[Route("api/v1/notifications")]
 public sealed class NotificationsController(NotificationService service) : ControllerBase
 {
     [HttpPost]

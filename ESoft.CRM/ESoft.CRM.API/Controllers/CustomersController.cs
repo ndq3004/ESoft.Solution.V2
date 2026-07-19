@@ -7,7 +7,7 @@ using ESoft.CRM.Application.Commands;
 namespace ESoft.CRM.API.Controllers
 {
     [ApiController]
-    [Route("[controller]")]
+    [Route("api/v1/customers")]
     public class CustomersController : ControllerBase
     {
         private IMediator _mediator;

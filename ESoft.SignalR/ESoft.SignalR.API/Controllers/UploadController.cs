@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace WebApplication1.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/v1/uploads")]
     public class UploadController : ControllerBase
     {
         private static readonly string[] Summaries = new[]

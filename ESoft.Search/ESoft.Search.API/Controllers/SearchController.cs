@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ESoft.Search.API.Controllers;
 
 [ApiController]
-[Route("api/search/products")]
+[Route("api/v1/search/products")]
 public sealed class SearchController(ProductSearchService service) : ControllerBase
 {
     [HttpGet]

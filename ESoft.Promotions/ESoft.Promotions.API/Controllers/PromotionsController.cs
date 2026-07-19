@@ -5,14 +5,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace ESoft.Promotions.API.Controllers;
 
 [ApiController]
-[Route("api/promotions")]
+[Route("api/v1/promotions")]
 public sealed class PromotionsController(PromotionService service) : ControllerBase
 {
     [HttpPost]
     public async Task<ActionResult<Promotion>> Create(CreatePromotion request, CancellationToken cancellationToken)
     {
         var promotion = await service.CreateAsync(request, cancellationToken);
-        return Created($"api/promotions/{promotion.Code}", promotion);
+        return Created($"/api/v1/promotions/{promotion.Code}", promotion);
     }
 
     [HttpPost("evaluate")]

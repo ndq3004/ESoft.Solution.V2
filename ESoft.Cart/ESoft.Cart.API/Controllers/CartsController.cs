@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ESoft.Cart.API.Controllers;
 
 [ApiController]
-[Route("api/carts")]
+[Route("api/v1/carts")]
 public sealed class CartsController(CartService service) : ControllerBase
 {
     [HttpGet("{customerId:guid}")]

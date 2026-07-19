@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ESoft.Orders.API.Controllers;
 
 [ApiController]
-[Route("api/orders")]
+[Route("api/v1/orders")]
 public sealed class OrdersController(IMediator mediator) : ControllerBase
 {
     [HttpPost]
