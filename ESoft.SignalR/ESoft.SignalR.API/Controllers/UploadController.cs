@@ -1,16 +1,12 @@
+using ESoft.SignalR.API.Contracts.V1;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebApplication1.Controllers
+namespace ESoft.SignalR.API.Controllers
 {
     [ApiController]
     [Route("api/v1/uploads")]
     public class UploadController : ControllerBase
     {
-        private static readonly string[] Summaries = new[]
-        {
-            "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-        };
-
         private readonly ILogger<UploadController> _logger;
 
         public UploadController(ILogger<UploadController> logger)
@@ -19,15 +15,9 @@ namespace WebApplication1.Controllers
         }
 
         [HttpGet]
-        public string UploadStatus()
+        public ActionResult<UploadStatusResponse> UploadStatus()
         {
-            return "hehe";
-        }
-
-        [HttpGet("upload")]
-        public string UploadStatu1s()
-        {
-            return "hehe";
+            return Ok(new UploadStatusResponse("Ready"));
         }
 
         [HttpPost]
@@ -45,7 +35,8 @@ namespace WebApplication1.Controllers
                 file.CopyTo(stream);
             }
 
-            return Ok(new { message = "success"});
+            _logger.LogInformation("Uploaded file {FileName} with {Length} bytes.", file.FileName, file.Length);
+            return Ok(new UploadResponse(file.FileName, file.Length, "Uploaded"));
         }
 
     }

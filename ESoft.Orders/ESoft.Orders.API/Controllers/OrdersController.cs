@@ -1,5 +1,6 @@
 using ESoft.Contracts;
 using ESoft.Orders.Application;
+using ESoft.Orders.API.Contracts.V1;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,17 +11,24 @@ namespace ESoft.Orders.API.Controllers;
 public sealed class OrdersController(IMediator mediator) : ControllerBase
 {
     [HttpPost]
-    public async Task<ActionResult<CreateOrderResult>> CreateOrder(CreateOrderRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<CreateOrderResponse>> CreateOrder(
+        CreateOrderRequest request,
+        CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new CreateOrderCommand(request.CustomerId, request.ShipToAddress, request.Lines), cancellationToken);
-        return AcceptedAtAction(nameof(GetOrder), new { orderId = result.OrderId }, result);
+        var lines = request.Lines
+            .Select(line => new OrderLine(line.ProductId, line.Quantity, line.UnitPrice))
+            .ToArray();
+        var result = await mediator.Send(
+            new CreateOrderCommand(request.CustomerId, request.ShipToAddress, lines),
+            cancellationToken);
+        var response = new CreateOrderResponse(result.OrderId, result.TotalAmount, "Submitted");
+        return AcceptedAtAction(nameof(GetOrder), new { orderId = result.OrderId }, response);
     }
 
     [HttpGet("{orderId:guid}")]
-    public IActionResult GetOrder(Guid orderId)
-    {
-        return Accepted(new { OrderId = orderId, Message = "Order processing is asynchronous. Watch service logs for saga progress." });
-    }
+    public ActionResult<OrderProcessingResponse> GetOrder(Guid orderId) =>
+        Accepted(new OrderProcessingResponse(
+            orderId,
+            "Processing",
+            "Order processing is asynchronous. Watch service logs for saga progress."));
 }
-
-public sealed record CreateOrderRequest(Guid CustomerId, string ShipToAddress, IReadOnlyCollection<OrderLine> Lines);

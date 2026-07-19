@@ -1,3 +1,4 @@
+using ESoft.Promotions.API.Contracts.V1;
 using ESoft.Promotions.Application;
 using ESoft.Promotions.Domain;
 using Microsoft.AspNetCore.Mvc;
@@ -9,15 +10,49 @@ namespace ESoft.Promotions.API.Controllers;
 public sealed class PromotionsController(PromotionService service) : ControllerBase
 {
     [HttpPost]
-    public async Task<ActionResult<Promotion>> Create(CreatePromotion request, CancellationToken cancellationToken)
+    public async Task<ActionResult<PromotionResponse>> Create(
+        CreatePromotionRequest request,
+        CancellationToken cancellationToken)
     {
-        var promotion = await service.CreateAsync(request, cancellationToken);
-        return Created($"/api/v1/promotions/{promotion.Code}", promotion);
+        var promotion = await service.CreateAsync(new CreatePromotion(
+            request.Code,
+            ParseDiscountType(request.DiscountType),
+            request.Value,
+            request.MinimumSpend,
+            request.StartsAt,
+            request.EndsAt), cancellationToken);
+        return Created($"/api/v1/promotions/{promotion.Code}", ToResponse(promotion));
     }
 
     [HttpPost("evaluate")]
-    public async Task<ActionResult<DiscountResult>> Evaluate(EvaluatePromotion request, CancellationToken cancellationToken) =>
-        Ok(await service.EvaluateAsync(request.Code, request.Subtotal, DateTimeOffset.UtcNow, cancellationToken));
-}
+    public async Task<ActionResult<PromotionEvaluationResponse>> Evaluate(
+        EvaluatePromotionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await service.EvaluateAsync(
+            request.Code,
+            request.Subtotal,
+            DateTimeOffset.UtcNow,
+            cancellationToken);
+        return Ok(new PromotionEvaluationResponse(
+            result.Code,
+            result.Discount,
+            result.Total,
+            result.Applied));
+    }
 
-public sealed record EvaluatePromotion(string Code, decimal Subtotal);
+    private static DiscountType ParseDiscountType(string discountType) =>
+        Enum.TryParse<DiscountType>(discountType, true, out var value)
+            ? value
+            : throw new ArgumentException($"Unsupported discount type '{discountType}'.", nameof(discountType));
+
+    private static PromotionResponse ToResponse(Promotion promotion) =>
+        new(
+            promotion.Id,
+            promotion.Code,
+            promotion.DiscountType.ToString(),
+            promotion.Value,
+            promotion.MinimumSpend,
+            promotion.StartsAt,
+            promotion.EndsAt);
+}

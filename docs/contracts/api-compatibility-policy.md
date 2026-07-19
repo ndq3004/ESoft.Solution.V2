@@ -20,6 +20,8 @@ This policy applies to public and cross-service HTTP APIs exposed by ESoft servi
 - Application and Domain projects must not reference HTTP contract types.
 - A separate `*.Contracts` project is created only when multiple .NET consumers genuinely need a shared compiled contract. Frontend clients should prefer OpenAPI-generated types/clients.
 
+The initial V1 DTOs are implemented inside each API under `Contracts/V1`. This keeps transport contracts at the edge without introducing shared compiled-model coupling between services.
+
 ## Backward-compatible changes
 
 Normally allowed within an existing major version:

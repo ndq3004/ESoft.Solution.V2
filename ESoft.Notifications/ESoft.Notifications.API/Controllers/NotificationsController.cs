@@ -1,3 +1,4 @@
+using ESoft.Notifications.API.Contracts.V1;
 using ESoft.Notifications.Application;
 using ESoft.Notifications.Domain;
 using Microsoft.AspNetCore.Mvc;
@@ -9,16 +10,37 @@ namespace ESoft.Notifications.API.Controllers;
 public sealed class NotificationsController(NotificationService service) : ControllerBase
 {
     [HttpPost]
-    public async Task<ActionResult<Notification>> Send(SendNotification request, CancellationToken cancellationToken)
+    public async Task<ActionResult<NotificationResponse>> Send(
+        SendNotificationRequest request,
+        CancellationToken cancellationToken)
     {
-        var notification = await service.SendAsync(request, cancellationToken);
-        return AcceptedAtAction(nameof(Get), new { id = notification.Id }, notification);
+        var channel = ParseChannel(request.Channel);
+        var notification = await service.SendAsync(
+            new SendNotification(request.Recipient, request.Subject, request.Body, channel),
+            cancellationToken);
+        return AcceptedAtAction(nameof(Get), new { id = notification.Id }, ToResponse(notification));
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<Notification>> Get(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<NotificationResponse>> Get(Guid id, CancellationToken cancellationToken)
     {
         var notification = await service.GetAsync(id, cancellationToken);
-        return notification is null ? NotFound() : Ok(notification);
+        return notification is null ? NotFound() : Ok(ToResponse(notification));
     }
+
+    private static NotificationChannel ParseChannel(string channel) =>
+        Enum.TryParse<NotificationChannel>(channel, true, out var value)
+            ? value
+            : throw new ArgumentException($"Unsupported notification channel '{channel}'.", nameof(channel));
+
+    private static NotificationResponse ToResponse(Notification notification) =>
+        new(
+            notification.Id,
+            notification.Recipient,
+            notification.Subject,
+            notification.Channel.ToString(),
+            notification.Status.ToString(),
+            notification.CreatedAt,
+            notification.SentAt,
+            notification.FailureReason);
 }

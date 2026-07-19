@@ -1,8 +1,7 @@
+using ESoft.CRM.API.Contracts.V1;
+using ESoft.CRM.Application.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using ESoft.CRM.Application.Queries;
-using ESoft.CRM.Domain.Entities;
-using ESoft.CRM.Application.Commands;
 
 namespace ESoft.CRM.API.Controllers
 {
@@ -10,7 +9,7 @@ namespace ESoft.CRM.API.Controllers
     [Route("api/v1/customers")]
     public class CustomersController : ControllerBase
     {
-        private IMediator _mediator;
+        private readonly IMediator _mediator;
 
         public CustomersController(IMediator mediator)
         {
@@ -19,10 +18,24 @@ namespace ESoft.CRM.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<InternalAdUser?>> Create(RegisterCustomerCommand registerCustomerCommand, CancellationToken cancellationToken)
+        public async Task<ActionResult<CustomerResponse>> Create(
+            RegisterCustomerRequest request,
+            CancellationToken cancellationToken)
         {
-            var adUser = await _mediator.Send(registerCustomerCommand, cancellationToken);
-            return Ok(adUser);
+            var customer = await _mediator.Send(new RegisterCustomerCommand
+            {
+                Name = request.Name,
+                Email = request.Email,
+                Address = request.Address
+            }, cancellationToken);
+
+            var response = new CustomerResponse(
+                customer.Id,
+                customer.Name,
+                customer.Email,
+                customer.Address);
+
+            return Created($"/api/v1/customers/{customer.Id}", response);
         }
     }
 }

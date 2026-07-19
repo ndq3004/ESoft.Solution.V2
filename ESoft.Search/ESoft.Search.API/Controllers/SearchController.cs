@@ -1,3 +1,4 @@
+using ESoft.Search.API.Contracts.V1;
 using ESoft.Search.Application;
 using ESoft.Search.Domain;
 using Microsoft.AspNetCore.Mvc;
@@ -9,15 +10,48 @@ namespace ESoft.Search.API.Controllers;
 public sealed class SearchController(ProductSearchService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyCollection<SearchProduct>>> Search([FromQuery] ProductSearch request, CancellationToken cancellationToken) =>
-        Ok(await service.SearchAsync(request, cancellationToken));
+    public async Task<ActionResult<ProductSearchResponse>> Search(
+        [FromQuery] ProductSearchRequest request,
+        CancellationToken cancellationToken)
+    {
+        var products = await service.SearchAsync(new ProductSearch(
+            request.Query,
+            request.Category,
+            request.Brand,
+            request.MinimumPrice,
+            request.MaximumPrice,
+            request.InStock,
+            ParseSort(request.Sort)), cancellationToken);
+
+        var items = products.Select(ToResponse).ToArray();
+        return Ok(new ProductSearchResponse(items, items.Length));
+    }
 
     [HttpPut("{productId:guid}")]
-    public async Task<IActionResult> Index(Guid productId, IndexProduct request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(
+        Guid productId,
+        IndexProductRequest request,
+        CancellationToken cancellationToken)
     {
         await service.IndexAsync(new SearchProduct(productId, request.Name, request.Description, request.Category, request.Brand, request.Price, request.Rating, request.InStock), cancellationToken);
         return NoContent();
     }
-}
 
-public sealed record IndexProduct(string Name, string Description, string Category, string Brand, decimal Price, decimal Rating, bool InStock);
+    private static ProductSort ParseSort(string? sort) =>
+        string.IsNullOrWhiteSpace(sort)
+            ? ProductSort.Relevance
+            : Enum.TryParse<ProductSort>(sort, true, out var value)
+                ? value
+                : throw new ArgumentException($"Unsupported product sort '{sort}'.", nameof(sort));
+
+    private static SearchProductResponse ToResponse(SearchProduct product) =>
+        new(
+            product.ProductId,
+            product.Name,
+            product.Description,
+            product.Category,
+            product.Brand,
+            product.Price,
+            product.Rating,
+            product.InStock);
+}
