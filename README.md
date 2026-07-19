@@ -53,4 +53,14 @@ The solution also contains five independently deployable service foundations. Ea
 - `ESoft.Notifications`: channel-neutral notification delivery and status tracking.
 - `ESoft.Search`: product indexing, keyword search, filtering, and sorting.
 
-The infrastructure implementations are intentionally in-memory for local development and can be replaced behind their domain interfaces. Each API exposes Swagger in the Development environment and can be started with `dotnet run --project <path-to-api-csproj>`.
+The infrastructure implementations are intentionally in-memory for local development and can be replaced behind their domain interfaces. Each API can be started with `dotnet run --project <path-to-api-csproj>`.
+
+## API discovery and health monitoring
+
+Every backend API exposes the same discovery endpoints in all environments:
+
+- `GET /health` returns `Healthy` with HTTP 200 when the API process is available.
+- `GET /swagger/v1/swagger.json` returns the OpenAPI document for machine-readable endpoint discovery.
+- `GET /swagger` opens the interactive Swagger UI.
+
+These conventions apply to Cart, CRM, Identity, Notifications, Orders, Products, Promotions, Search, and SignalR APIs. Worker projects do not host HTTP endpoints and are not included. Configure a unique base URL for each API when running several services together; a monitoring application can combine that base URL with the paths above.
