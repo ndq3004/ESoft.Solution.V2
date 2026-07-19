@@ -16,7 +16,7 @@ This solution includes a MassTransit + RabbitMQ saga flow across:
 - shared message contracts in `ESoft.Contracts`
 
 RabbitMQ is the bus transport. Redis stores `OrderState` saga instances for the Orders orchestrator.
-`ESoft.Orders.API` is the composition root, `ESoft.Orders.Application` owns the MediatR commands and saga workflow, `ESoft.Orders.Domain` owns the order aggregate and repository contract, and `ESoft.Orders.Infrastructure` owns repository and MassTransit consumer adapters.
+`ESoft.Orders.API` is the composition root, `ESoft.Orders.Application` owns the MediatR use cases and transport-independent publisher port, `ESoft.Orders.Domain` owns the order aggregate and repository contract, and `ESoft.Orders.Infrastructure` owns the saga, repository, integration-message mappings, and MassTransit adapters.
 
 Flow:
 
@@ -25,6 +25,8 @@ Flow:
 Compensation on shipping failure:
 
 `ShipmentFailed -> RefundPayment -> ReleaseInventory -> CancelOrder`
+
+Integration messages are grouped by bounded context under `ESoft.Contracts`; the major version appears in the folder and CLR namespace, while message class/file names retain clean business names. The P1 migration replaced the original unversioned local/demo message identities atomically. Drain or purge queues containing the old CLR message types and clear unfinished saga keys using the configured Redis key prefix before running the updated services against existing RabbitMQ/Redis instances.
 
 Run RabbitMQ and Redis locally:
 

@@ -1,6 +1,6 @@
-using ESoft.Contracts;
 using ESoft.Orders.Application;
 using ESoft.Orders.API.Contracts.V1;
+using ESoft.Orders.Domain;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 

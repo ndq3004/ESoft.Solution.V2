@@ -1,6 +1,4 @@
-using ESoft.Contracts;
 using ESoft.Orders.Domain;
-using MassTransit;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -10,7 +8,7 @@ public sealed record CancelOrderCommand(Guid OrderId, string Reason) : IRequest;
 
 public sealed class CancelOrderCommandHandler(
     IOrderRepository orderRepository,
-    IPublishEndpoint publishEndpoint,
+    IOrderIntegrationEventPublisher integrationEventPublisher,
     ILogger<CancelOrderCommandHandler> logger) : IRequestHandler<CancelOrderCommand>
 {
     public async Task Handle(CancelOrderCommand request, CancellationToken cancellationToken)
@@ -19,6 +17,6 @@ public sealed class CancelOrderCommandHandler(
         order?.Cancel();
 
         logger.LogWarning("Order {OrderId} cancelled. Reason: {Reason}", request.OrderId, request.Reason);
-        await publishEndpoint.Publish(new OrderCancelled(request.OrderId), cancellationToken);
+        await integrationEventPublisher.PublishCancelledAsync(request.OrderId, cancellationToken);
     }
 }

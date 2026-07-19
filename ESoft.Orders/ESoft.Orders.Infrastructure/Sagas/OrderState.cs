@@ -1,6 +1,6 @@
 using MassTransit;
 
-namespace ESoft.Orders.Application.Sagas;
+namespace ESoft.Orders.Infrastructure.Sagas;
 
 public sealed class OrderState : SagaStateMachineInstance, ISagaVersion
 {

@@ -15,7 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\ESoft.Contracts\ESoft.Contracts.csproj" />
     <ProjectReference Include="..\ESoft.Orders.Application\ESoft.Orders.Application.csproj" />
     <ProjectReference Include="..\ESoft.Orders.Domain\ESoft.Orders.Domain.csproj" />
     <ProjectReference Include="..\ESoft.Orders.Infrastructure\ESoft.Orders.Infrastructure.csproj" />

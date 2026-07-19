@@ -41,6 +41,7 @@ Accepted as the initial ownership baseline for prerequisite P1. Storage design, 
 - The Products and SignalR Weather Forecast templates were removed in P1 Phase 2. A real Products HTTP contract is pending the HTTP-contract phase.
 - Public local credential registration/verification was removed from `ESoft.Identity.API` in P1 Phase 2. Its temporary internal password implementation remains pending replacement during P3.
 - Existing public controllers were moved to explicit `API/Contracts/V1` request/response DTOs in P1 Phase 3. Internal Application/Domain return types remain behind controller mappings.
+- Order workflow messages were moved to bounded-context V1 contracts in P1 Phase 4. Orders Domain/Application no longer reference MassTransit or public integration DTOs; Infrastructure owns the saga and transport mapping.
 - ESoft.Web calls the Products service directly and uses demo product data. This remains transitional until the Gateway and Product API contracts exist.
 
 ## Ownership decisions still open

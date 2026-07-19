@@ -1,4 +1,4 @@
-using ESoft.Contracts;
+using ESoft.Contracts.Orders.V1.Commands;
 using ESoft.Orders.Application;
 using MassTransit;
 using MediatR;

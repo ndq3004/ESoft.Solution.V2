@@ -10,9 +10,9 @@ These conventions apply to asynchronous commands and events exchanged between ES
 
 A request for one owning service to perform an action. Use an imperative name:
 
-- `ReserveInventoryV1`
-- `ChargePaymentV1`
-- `ShipOrderV1`
+- `ReserveInventory`
+- `ChargePayment`
+- `ShipOrder`
 
 A command has one logical owner/handler. Retries and redelivery are expected, so command handling must become idempotent under P4.
 
@@ -20,9 +20,9 @@ A command has one logical owner/handler. Retries and redelivery are expected, so
 
 A fact that has already occurred. Use a past-tense name:
 
-- `OrderSubmittedV1`
-- `InventoryReservedV1`
-- `PaymentChargedV1`
+- `OrderSubmitted`
+- `InventoryReserved`
+- `PaymentCharged`
 
 An event may have multiple consumers. Publishers must not depend on a specific consumer existing.
 
@@ -66,7 +66,8 @@ Business identifiers such as `OrderId`, `PaymentId` and `CustomerId` remain expl
 
 ## Versioning
 
-- Major version is included in the CLR namespace and message name, for example `ESoft.Contracts.Orders.V1.Events.OrderSubmittedV1`.
+- Major version is included in the folder and CLR namespace, for example `ESoft.Contracts.Orders.V1.Events.OrderSubmitted`.
+- Message file and class names do not repeat the version suffix: `OrderSubmitted.cs` defines `OrderSubmitted`, not `OrderSubmittedV1`.
 - Existing V1 fields must not be removed, renamed, retyped or assigned a different meaning.
 - Prefer additive optional fields when consumers can safely ignore them.
 - A breaking change creates V2 and a controlled producer/consumer transition.
@@ -82,6 +83,8 @@ For an active shared environment:
 4. Retire the old consumer/version after the approved window.
 
 For the current local/demo environment, all producers and consumers may be moved atomically to the initial V1 contracts after confirming no durable messages require the legacy type names.
+
+The initial P1 Phase 4 migration used this atomic local/demo approach. Existing RabbitMQ queues containing the former unversioned CLR message types must be drained or purged, and unfinished Redis saga instances using the former saga CLR type must be cleared, before the updated service set is started.
 
 ## Payload rules
 

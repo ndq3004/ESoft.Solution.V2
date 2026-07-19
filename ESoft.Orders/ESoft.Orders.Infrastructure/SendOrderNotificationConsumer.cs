@@ -1,4 +1,5 @@
-using ESoft.Contracts;
+using ESoft.Contracts.Notifications.V1.Commands;
+using ESoft.Contracts.Notifications.V1.Events;
 using MassTransit;
 using Microsoft.Extensions.Logging;
 
@@ -11,6 +12,10 @@ public sealed class SendOrderNotificationConsumer(
     public async Task Consume(ConsumeContext<SendOrderNotification> context)
     {
         logger.LogInformation("Notification for order {OrderId}: {Message}", context.Message.OrderId, context.Message.Message);
-        await publishEndpoint.Publish(new NotificationSent(context.Message.OrderId), context.CancellationToken);
+        await publishEndpoint.Publish(new NotificationSent(
+            Guid.NewGuid(),
+            context.Message.CorrelationId,
+            DateTimeOffset.UtcNow,
+            context.Message.OrderId), context.CancellationToken);
     }
 }

@@ -6,8 +6,4 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\ESoft.Contracts\ESoft.Contracts.csproj" />
-  </ItemGroup>
-
 </Project>

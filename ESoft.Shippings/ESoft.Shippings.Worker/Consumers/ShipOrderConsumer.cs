@@ -1,4 +1,5 @@
-using ESoft.Contracts;
+using ESoft.Contracts.Shipping.V1.Commands;
+using ESoft.Contracts.Shipping.V1.Events;
 using ESoft.Shippings.Worker.Application;
 using MassTransit;
 using MediatR;
@@ -18,12 +19,22 @@ public sealed class ShipOrderConsumer(
                 context.Message.OrderId,
                 context.Message.ShipToAddress), context.CancellationToken);
 
-            await publishEndpoint.Publish(new ShipmentCompleted(context.Message.OrderId, result.ShipmentId), context.CancellationToken);
+            await publishEndpoint.Publish(new ShipmentCompleted(
+                Guid.NewGuid(),
+                context.Message.CorrelationId,
+                DateTimeOffset.UtcNow,
+                context.Message.OrderId,
+                result.ShipmentId), context.CancellationToken);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Shipment failed for order {OrderId}.", context.Message.OrderId);
-            await publishEndpoint.Publish(new ShipmentFailed(context.Message.OrderId, ex.Message), context.CancellationToken);
+            await publishEndpoint.Publish(new ShipmentFailed(
+                Guid.NewGuid(),
+                context.Message.CorrelationId,
+                DateTimeOffset.UtcNow,
+                context.Message.OrderId,
+                ex.Message), context.CancellationToken);
         }
     }
 }

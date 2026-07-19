@@ -1,4 +1,4 @@
-using ESoft.Contracts;
+using ESoft.Orders.Domain;
 using MediatR;
 
 namespace ESoft.Orders.Application;

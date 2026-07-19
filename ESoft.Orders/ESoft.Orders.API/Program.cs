@@ -1,8 +1,9 @@
 using ESoft.Orders.Application;
-using ESoft.Orders.Application.Sagas;
 using ESoft.Orders.Domain;
 using ESoft.Orders.Infrastructure;
 using ESoft.Orders.Infrastructure.Consumers;
+using ESoft.Orders.Infrastructure.Messaging;
+using ESoft.Orders.Infrastructure.Sagas;
 using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +14,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<CreateOrderCommand>());
 builder.Services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
+builder.Services.AddScoped<IOrderIntegrationEventPublisher, MassTransitOrderIntegrationEventPublisher>();
 
 builder.Services.AddMassTransit(config =>
 {

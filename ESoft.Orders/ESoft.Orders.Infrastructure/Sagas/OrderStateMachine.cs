@@ -1,7 +1,16 @@
-using ESoft.Contracts;
+using ESoft.Contracts.Inventory.V1.Commands;
+using ESoft.Contracts.Inventory.V1.Events;
+using ESoft.Contracts.Notifications.V1.Commands;
+using ESoft.Contracts.Notifications.V1.Events;
+using ESoft.Contracts.Orders.V1.Commands;
+using ESoft.Contracts.Orders.V1.Events;
+using ESoft.Contracts.Payments.V1.Commands;
+using ESoft.Contracts.Payments.V1.Events;
+using ESoft.Contracts.Shipping.V1.Commands;
+using ESoft.Contracts.Shipping.V1.Events;
 using MassTransit;
 
-namespace ESoft.Orders.Application.Sagas;
+namespace ESoft.Orders.Infrastructure.Sagas;
 
 public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
 {
@@ -29,36 +38,69 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                     context.Saga.ShipToAddress = context.Message.ShipToAddress;
                     context.Saga.TotalAmount = context.Message.TotalAmount;
                 })
-                .Publish(context => new ReserveInventory(context.Saga.CorrelationId, context.Message.Lines))
+                .Publish(context => new ReserveInventory(
+                    Guid.NewGuid(),
+                    context.Saga.CorrelationId,
+                    DateTimeOffset.UtcNow,
+                    context.Saga.CorrelationId,
+                    context.Message.Lines))
                 .TransitionTo(AwaitingInventory));
 
         During(AwaitingInventory,
             When(InventoryReserved)
-                .Publish(context => new ChargePayment(context.Saga.CorrelationId, context.Saga.CustomerId, context.Saga.TotalAmount))
+                .Publish(context => new ChargePayment(
+                    Guid.NewGuid(),
+                    context.Saga.CorrelationId,
+                    DateTimeOffset.UtcNow,
+                    context.Saga.CorrelationId,
+                    context.Saga.CustomerId,
+                    context.Saga.TotalAmount))
                 .TransitionTo(AwaitingPayment),
             When(InventoryReservationFailed)
                 .Then(context => context.Saga.FailureReason = context.Message.Reason)
-                .Publish(context => new CancelOrder(context.Saga.CorrelationId, context.Message.Reason))
+                .Publish(context => new CancelOrder(
+                    Guid.NewGuid(),
+                    context.Saga.CorrelationId,
+                    DateTimeOffset.UtcNow,
+                    context.Saga.CorrelationId,
+                    context.Message.Reason))
                 .TransitionTo(CancellingOrder));
 
         During(AwaitingPayment,
             When(PaymentCharged)
                 .Then(context => context.Saga.PaymentId = context.Message.PaymentId)
-                .Publish(context => new ShipOrder(context.Saga.CorrelationId, context.Saga.ShipToAddress))
+                .Publish(context => new ShipOrder(
+                    Guid.NewGuid(),
+                    context.Saga.CorrelationId,
+                    DateTimeOffset.UtcNow,
+                    context.Saga.CorrelationId,
+                    context.Saga.ShipToAddress))
                 .TransitionTo(AwaitingShipping),
             When(PaymentFailed)
                 .Then(context => context.Saga.FailureReason = context.Message.Reason)
-                .Publish(context => new ReleaseInventory(context.Saga.CorrelationId))
+                .Publish(context => new ReleaseInventory(
+                    Guid.NewGuid(),
+                    context.Saga.CorrelationId,
+                    DateTimeOffset.UtcNow,
+                    context.Saga.CorrelationId))
                 .TransitionTo(CompensatingInventory));
 
         During(AwaitingShipping,
             When(ShipmentCompleted)
                 .Then(context => context.Saga.ShipmentId = context.Message.ShipmentId)
-                .Publish(context => new SendOrderNotification(context.Saga.CorrelationId, "Order shipped successfully."))
+                .Publish(context => new SendOrderNotification(
+                    Guid.NewGuid(),
+                    context.Saga.CorrelationId,
+                    DateTimeOffset.UtcNow,
+                    context.Saga.CorrelationId,
+                    "Order shipped successfully."))
                 .TransitionTo(AwaitingNotification),
             When(ShipmentFailed)
                 .Then(context => context.Saga.FailureReason = context.Message.Reason)
                 .Publish(context => new RefundPayment(
+                    Guid.NewGuid(),
+                    context.Saga.CorrelationId,
+                    DateTimeOffset.UtcNow,
                     context.Saga.CorrelationId,
                     context.Saga.PaymentId ?? Guid.Empty,
                     context.Saga.TotalAmount))
@@ -66,12 +108,19 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
 
         During(CompensatingPayment,
             When(PaymentRefunded)
-                .Publish(context => new ReleaseInventory(context.Saga.CorrelationId))
+                .Publish(context => new ReleaseInventory(
+                    Guid.NewGuid(),
+                    context.Saga.CorrelationId,
+                    DateTimeOffset.UtcNow,
+                    context.Saga.CorrelationId))
                 .TransitionTo(CompensatingInventory));
 
         During(CompensatingInventory,
             When(InventoryReleased)
                 .Publish(context => new CancelOrder(
+                    Guid.NewGuid(),
+                    context.Saga.CorrelationId,
+                    DateTimeOffset.UtcNow,
                     context.Saga.CorrelationId,
                     context.Saga.FailureReason ?? "Order workflow failed."))
                 .TransitionTo(CancellingOrder));
@@ -88,38 +137,22 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
     }
 
     public State AwaitingInventory { get; private set; } = null!;
-
     public State AwaitingPayment { get; private set; } = null!;
-
     public State AwaitingShipping { get; private set; } = null!;
-
     public State AwaitingNotification { get; private set; } = null!;
-
     public State CompensatingPayment { get; private set; } = null!;
-
     public State CompensatingInventory { get; private set; } = null!;
-
     public State CancellingOrder { get; private set; } = null!;
 
     public Event<OrderSubmitted> OrderSubmitted { get; private set; } = null!;
-
     public Event<InventoryReserved> InventoryReserved { get; private set; } = null!;
-
     public Event<InventoryReservationFailed> InventoryReservationFailed { get; private set; } = null!;
-
     public Event<PaymentCharged> PaymentCharged { get; private set; } = null!;
-
     public Event<PaymentFailed> PaymentFailed { get; private set; } = null!;
-
     public Event<ShipmentCompleted> ShipmentCompleted { get; private set; } = null!;
-
     public Event<ShipmentFailed> ShipmentFailed { get; private set; } = null!;
-
     public Event<PaymentRefunded> PaymentRefunded { get; private set; } = null!;
-
     public Event<InventoryReleased> InventoryReleased { get; private set; } = null!;
-
     public Event<NotificationSent> NotificationSent { get; private set; } = null!;
-
     public Event<OrderCancelled> OrderCancelled { get; private set; } = null!;
 }

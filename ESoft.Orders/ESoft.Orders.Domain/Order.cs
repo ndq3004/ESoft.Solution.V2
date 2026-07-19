@@ -1,5 +1,3 @@
-using ESoft.Contracts;
-
 namespace ESoft.Orders.Domain;
 
 public sealed class Order
