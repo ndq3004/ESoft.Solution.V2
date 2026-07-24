@@ -1,3 +1,4 @@
+using Esoft.Core.Api;
 using ESoft.Orders.Application;
 using ESoft.Orders.Domain;
 using ESoft.Orders.Infrastructure;
@@ -12,6 +13,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
+builder.Services.AddEsoftApiFoundation();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<CreateOrderCommand>());
 builder.Services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
 builder.Services.AddScoped<IOrderIntegrationEventPublisher, MassTransitOrderIntegrationEventPublisher>();
@@ -42,6 +44,7 @@ builder.Services.AddMassTransit(config =>
 });
 
 var app = builder.Build();
+app.UseEsoftApiFoundation();
 
 app.UseSwagger();
 app.UseSwaggerUI();

@@ -1,10 +1,12 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace ESoft.Promotions.API.Contracts.V1;
 
 public sealed record CreatePromotionRequest(
-    string Code,
-    string DiscountType,
-    decimal Value,
-    decimal MinimumSpend,
+    [property: Required, StringLength(50)] string Code,
+    [property: Required, StringLength(30)] string DiscountType,
+    [property: Range(0.01, double.MaxValue)] decimal Value,
+    [property: Range(0, double.MaxValue)] decimal MinimumSpend,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt);
 
@@ -18,8 +20,8 @@ public sealed record PromotionResponse(
     DateTimeOffset EndsAt);
 
 public sealed record EvaluatePromotionRequest(
-    string Code,
-    decimal Subtotal);
+    [property: Required, StringLength(50)] string Code,
+    [property: Range(0, double.MaxValue)] decimal Subtotal);
 
 public sealed record PromotionEvaluationResponse(
     string Code,

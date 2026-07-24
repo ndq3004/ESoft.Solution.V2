@@ -31,18 +31,17 @@ Accepted as the initial ownership baseline for prerequisite P1. Storage design, 
 | Shipping and tracking | ESoft.Shippings | Shipment, package, carrier reference and tracking state | Customer/order addresses used for shipment are immutable snapshots. |
 | Notification | ESoft.Notifications | Notification request, delivery attempt, template reference and delivery state | Other services request notifications; they do not send email/SMS directly. |
 | Realtime client delivery | ESoft.SignalR | Connection/subscription state and transient realtime delivery state | Does not own order, notification or customer business data. |
-| Public API routing | Future ESoft.Gateway | Route and edge-policy configuration only | Gateway does not own business data or business rules. |
+| Public API routing | ESoft.Gateway | Route and edge-policy configuration only | Gateway does not own business data or business rules. |
 | Local service operations | ServiceManagerment | Local process/health-tool configuration | Internal development tool; not a public gateway or business service. |
 
 ## Current code conflicts and transition status
 
-- CRM Product, Payment and Graph User endpoints were removed from the public surface in P1 Phase 2. Supporting internal code remains pending later cleanup where references permit.
-- `ESoft.CRM.Persistence/WriteDbContext.cs` contains a Product set even though ESoft.Products is the catalog owner.
-- The Products and SignalR Weather Forecast templates were removed in P1 Phase 2. A real Products HTTP contract is pending the HTTP-contract phase.
+- CRM Product, Payment and Graph User endpoints and their unused supporting Product/PIM/Graph code were removed during P1.
+- `ESoft.Products` now exposes a versioned read contract backed by a temporary in-memory repository. Durable catalog persistence remains P2/P5 work.
 - Public local credential registration/verification was removed from `ESoft.Identity.API` in P1 Phase 2. Its temporary internal password implementation remains pending replacement during P3.
 - Existing public controllers were moved to explicit `API/Contracts/V1` request/response DTOs in P1 Phase 3. Internal Application/Domain return types remain behind controller mappings.
 - Order workflow messages were moved to bounded-context V1 contracts in P1 Phase 4. Orders Domain/Application no longer reference MassTransit or public integration DTOs; Infrastructure owns the saga and transport mapping.
-- ESoft.Web calls the Products service directly and uses demo product data. This remains transitional until the Gateway and Product API contracts exist.
+- ESoft.Web calls versioned Products contracts through ESoft.Gateway. CORS is configured at that entry point rather than in business services.
 
 ## Ownership decisions still open
 
@@ -57,6 +56,6 @@ Accepted as the initial ownership baseline for prerequisite P1. Storage design, 
 
 - Every capability in Requirements.md has one named owner.
 - Data that a service owns and explicitly does not own is documented.
-- Known ownership violations in the current code are listed for later P1 phases.
+- Known P1 ownership violations in the current code are removed or explicitly assigned to a later prerequisite.
 - External authentication ownership is separated from ESoft customer/profile ownership.
 - No database design is implied by this document; physical persistence remains P2.

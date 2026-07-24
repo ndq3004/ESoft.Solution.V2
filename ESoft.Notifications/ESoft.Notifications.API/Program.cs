@@ -1,3 +1,4 @@
+using Esoft.Core.Api;
 using ESoft.Notifications.Application;
 using ESoft.Notifications.Domain;
 using ESoft.Notifications.Infrastructure;
@@ -7,10 +8,12 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
+builder.Services.AddEsoftApiFoundation();
 builder.Services.AddSingleton<INotificationRepository, InMemoryNotificationRepository>();
 builder.Services.AddSingleton<INotificationSender, DevelopmentNotificationSender>();
 builder.Services.AddScoped<NotificationService>();
 var app = builder.Build();
+app.UseEsoftApiFoundation();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseHttpsRedirection();

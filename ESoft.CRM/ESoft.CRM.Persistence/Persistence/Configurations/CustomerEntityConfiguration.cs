@@ -17,11 +17,6 @@ namespace ESoft.CRM.Infrastructure.Persistence.Configurations
             builder.HasKey(c => c.Id);
             builder.Property(c => c.Name).IsRequired().HasMaxLength(100);
             builder.Property(c => c.Email).IsRequired().HasMaxLength(100);
-            builder.HasMany(c => c.Products)
-                   .WithOne(c => c.Customer)
-                   .HasForeignKey(p => p.CustomerId) // Assuming Product has a CustomerId property
-                   .OnDelete(DeleteBehavior.Cascade);
-                   //.UsingEntity(j => j.ToTable("CustomerProducts")); // just for simple join table, and many-to-many relationships
 
             // Add any additional configurations as needed
         }

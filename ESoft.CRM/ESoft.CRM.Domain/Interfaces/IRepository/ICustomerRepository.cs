@@ -4,6 +4,5 @@ namespace ESoft.CRM.Domain.Interfaces.IRepository
 {
     public interface ICustomerRepository : IWriteRepository<Customer>
     {
-        Task DoOtherStuff(Customer customer);
     }
 }

@@ -1,3 +1,8 @@
+using Esoft.Core.Api;
+using ESoft.Products.Application;
+using ESoft.Products.Domain;
+using ESoft.Products.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -7,8 +12,12 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
+builder.Services.AddEsoftApiFoundation();
+builder.Services.AddSingleton<IProductRepository, InMemoryProductRepository>();
+builder.Services.AddScoped<ProductCatalogService>();
 
 var app = builder.Build();
+app.UseEsoftApiFoundation();
 
 // Keep OpenAPI available for service discovery and the monitoring application.
 app.UseSwagger();
@@ -22,3 +31,5 @@ app.MapControllers();
 app.MapHealthChecks("/health");
 
 app.Run();
+
+public partial class Program;

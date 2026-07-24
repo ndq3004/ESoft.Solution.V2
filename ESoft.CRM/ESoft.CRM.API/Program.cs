@@ -1,4 +1,5 @@
 using Esoft.Core;
+using Esoft.Core.Api;
 using ESoft.CRM.API;
 using ESoft.CRM.Application.Handlers;
 using ESoft.CRM.Domain.Interfaces.CRM;
@@ -10,7 +11,6 @@ using ESoft.CRM.Infrastructure.Persistence;
 using ESoft.CRM.Infrastructure.Persistence.Repository;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
-using ESoft.CRM.Domain.Interfaces.IGraph;
 using Azure.Messaging.ServiceBus;
 using ESoft.CRM.Application.Behaviors;
 using MediatR;
@@ -53,11 +53,7 @@ builder.Services.AddMassTransit(config => {
 // Add common
 
 // Add independent services
-builder.Services.AddSingleton<IEsoftGraphServiceClient, EsoftGraphServiceClient>();
-builder.Services.AddSingleton<IGraphClient, ESoftGraphQLHttpClient>();
-
 builder.Services.AddSingleton<ICRMServiceClient, CRMServiceClient>();
-builder.Services.AddSingleton<IPIMServiceClient, PIMServiceClient>();
 builder.Services.AddSingleton<ServiceBusClient>(sp =>
 {
     var connectionString = builder.Configuration.GetConnectionString("ServiceBus");
@@ -77,8 +73,10 @@ builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavi
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
+builder.Services.AddEsoftApiFoundation();
 
 var app = builder.Build();
+app.UseEsoftApiFoundation();
 
 // Keep OpenAPI available for service discovery and the monitoring application.
 app.UseSwagger();

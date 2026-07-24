@@ -1,7 +1,7 @@
+using Esoft.Core.Api;
 using ESoft.SignalR.API;
 using Microsoft.AspNetCore.Builder;
 
-var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
 var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
@@ -10,20 +10,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
-
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy(name: MyAllowSpecificOrigins,
-                      builder =>
-                      {
-                          builder.WithOrigins("http://localhost:5173",
-                                              "https://localhost:5173",
-                                              "https://localhost:7251")
-                          .AllowAnyHeader()
-                          .AllowAnyMethod()
-                          .AllowCredentials();
-                      });
-});
+builder.Services.AddEsoftApiFoundation();
 
 builder.Services.AddSignalR(options =>
 {
@@ -38,9 +25,9 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(opts 
 });
 
 var app = builder.Build();
+app.UseEsoftApiFoundation();
 
 app.UseStaticFiles();
-app.UseCors(MyAllowSpecificOrigins);
 
 // Keep OpenAPI available for service discovery and the monitoring application.
 app.UseSwagger();

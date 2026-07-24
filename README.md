@@ -66,3 +66,5 @@ Every backend API exposes the same discovery endpoints in all environments:
 - `GET /swagger` opens the interactive Swagger UI.
 
 These conventions apply to Cart, CRM, Identity, Notifications, Orders, Products, Promotions, Search, and SignalR APIs. Worker projects do not host HTTP endpoints and are not included. Configure a unique base URL for each API when running several services together; a monitoring application can combine that base URL with the paths above.
+
+The browser entry point is `ESoft.Gateway` at `http://localhost:5100`. It routes the versioned `/api/v1` contracts and owns the development CORS policy. Configure the web app with `VITE_API_BASE_URL=http://localhost:5100/api/v1`; backend services remain independently addressable for service-to-service traffic and diagnostics.

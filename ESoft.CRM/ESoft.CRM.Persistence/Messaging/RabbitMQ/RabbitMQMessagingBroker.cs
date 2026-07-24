@@ -1,5 +1,5 @@
 ﻿using ESoft.CRM.Domain.Interfaces.Messaging;
-using Newtonsoft.Json;
+using System.Text.Json;
 using RabbitMQ.Client;
 using System;
 using System.Collections.Generic;
@@ -26,7 +26,7 @@ namespace ESoft.CRM.Infrastructure.Messaging.RabbitMQ
             using var connection = await _factory.CreateConnectionAsync();
             using var channel = await connection.CreateChannelAsync();
 
-            var body = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(message));
+            var body = JsonSerializer.SerializeToUtf8Bytes(message);
             await channel.BasicPublishAsync(
                 exchange: "", 
                 routingKey: typeof(T).Name,

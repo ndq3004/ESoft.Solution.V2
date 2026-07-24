@@ -10,7 +10,7 @@ This document records allowed dependencies between ESoft bounded contexts. It de
 ESoft.Web
     |
     v
-ESoft.Gateway (planned)
+ESoft.Gateway
     |-- Identity/CIAM
     |-- CRM
     |-- Products
