@@ -1,6 +1,6 @@
-import axios from 'axios'
+import axios from "axios";
 
 export const httpClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5100/api/v1',
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5100/api/v1",
   timeout: 5_000,
-})
+});

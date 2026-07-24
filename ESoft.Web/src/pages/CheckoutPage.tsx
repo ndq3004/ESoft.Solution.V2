@@ -1,13 +1,132 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
-import { Link } from '@tanstack/react-router'
-import { ArrowLeft, LockKeyhole } from 'lucide-react'
-import { checkoutSchema, type CheckoutForm } from '@/features/checkout/schema'
-import { useAppSelector } from '@/app/store/hooks'
-import { selectCartItems, selectCartTotal } from '@/features/cart/selectors'
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft, LockKeyhole } from "lucide-react";
+import { checkoutSchema, type CheckoutForm } from "@/features/checkout/schema";
+import { useAppSelector } from "@/app/store/hooks";
+import { selectCartItems, selectCartTotal } from "@/features/cart/selectors";
 
-const fields: {name:keyof CheckoutForm;label:string;type?:string;placeholder:string}[]=[{name:'email',label:'Email',type:'email',placeholder:'you@example.com'},{name:'fullName',label:'Full name',placeholder:'Alex Morgan'},{name:'address',label:'Street address',placeholder:'123 Market Street'},{name:'city',label:'City',placeholder:'Bangkok'},{name:'postalCode',label:'Postal code',placeholder:'10110'}]
-export function CheckoutPage(){const items=useAppSelector(selectCartItems);const total=useAppSelector(selectCartTotal);const {register,handleSubmit,formState:{errors,isSubmitSuccessful}}=useForm<CheckoutForm>({resolver:zodResolver(checkoutSchema)});const onSubmit=(data:CheckoutForm)=>{console.info('Validated checkout draft',data)}
-if(!items.length&&!isSubmitSuccessful)return <section className="page-shell py-24 text-center"><h1 className="text-3xl font-black">Your cart is empty.</h1><Link to="/products" className="mt-5 inline-block text-brand-600">Shop products</Link></section>
-if(isSubmitSuccessful)return <section className="page-shell py-24 text-center"><div className="mx-auto max-w-xl rounded-3xl border bg-white p-10"><h1 className="text-3xl font-black">Checkout details validated.</h1><p className="mt-4 leading-7 text-slate-500">This skeleton stops before payment. Connect the submit handler to the Orders API when authentication and payment are ready.</p><Link to="/" className="mt-6 inline-block rounded-full bg-ink px-6 py-3 font-bold text-white">Return home</Link></div></section>
-return <section className="page-shell py-10"><Link to="/cart" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500"><ArrowLeft size={16}/>Back to cart</Link><div className="mt-7 grid gap-8 lg:grid-cols-[1fr_380px]"><div><h1 className="text-4xl font-black">Checkout</h1><p className="mt-2 text-slate-500">Shipping information</p><form onSubmit={handleSubmit(onSubmit)} className="mt-7 grid gap-5 rounded-3xl border bg-white p-6 sm:grid-cols-2">{fields.map(field=><label key={field.name} className={field.name==='email'||field.name==='address'?'sm:col-span-2':''}><span className="text-sm font-bold">{field.label}</span><input {...register(field.name)} type={field.type??'text'} placeholder={field.placeholder} className="focus-ring mt-2 w-full rounded-xl border border-slate-200 px-4 py-3"/><span className="mt-1 block min-h-5 text-xs text-red-600">{errors[field.name]?.message}</span></label>)}<button className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3.5 font-bold text-white hover:bg-brand-600 sm:col-span-2"><LockKeyhole size={17}/>Validate and continue</button></form></div><aside className="h-fit rounded-3xl border bg-white p-6"><h2 className="font-bold">Your order · {items.length} items</h2><div className="mt-5 space-y-3">{items.map(item=><div key={item.id} className="flex justify-between gap-3 text-sm"><span className="text-slate-600">{item.quantity} × {item.name}</span><b>${(item.quantity*item.price).toFixed(2)}</b></div>)}</div><div className="mt-5 flex justify-between border-t pt-5 text-lg font-black"><span>Total</span><span>${(total+(total>=75?0:8)).toFixed(2)}</span></div></aside></div></section>}
+const fields: {
+  name: keyof CheckoutForm;
+  label: string;
+  type?: string;
+  placeholder: string;
+}[] = [
+  {
+    name: "email",
+    label: "Email",
+    type: "email",
+    placeholder: "you@example.com",
+  },
+  { name: "fullName", label: "Full name", placeholder: "Alex Morgan" },
+  {
+    name: "address",
+    label: "Street address",
+    placeholder: "123 Market Street",
+  },
+  { name: "city", label: "City", placeholder: "Bangkok" },
+  { name: "postalCode", label: "Postal code", placeholder: "10110" },
+];
+export function CheckoutPage() {
+  const items = useAppSelector(selectCartItems);
+  const total = useAppSelector(selectCartTotal);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitSuccessful },
+  } = useForm<CheckoutForm>({ resolver: zodResolver(checkoutSchema) });
+  const onSubmit = (data: CheckoutForm) => {
+    console.info("Validated checkout draft", data);
+  };
+  if (!items.length && !isSubmitSuccessful)
+    return (
+      <section className="page-shell py-24 text-center">
+        <h1 className="text-3xl font-black">Your cart is empty.</h1>
+        <Link to="/products" className="mt-5 inline-block text-brand-600">
+          Shop products
+        </Link>
+      </section>
+    );
+  if (isSubmitSuccessful)
+    return (
+      <section className="page-shell py-24 text-center">
+        <div className="mx-auto max-w-xl rounded-3xl border bg-white p-10">
+          <h1 className="text-3xl font-black">Checkout details validated.</h1>
+          <p className="mt-4 leading-7 text-slate-500">
+            This skeleton stops before payment. Connect the submit handler to
+            the Orders API when authentication and payment are ready.
+          </p>
+          <Link
+            to="/"
+            className="mt-6 inline-block rounded-full bg-ink px-6 py-3 font-bold text-white"
+          >
+            Return home
+          </Link>
+        </div>
+      </section>
+    );
+  return (
+    <section className="page-shell py-10">
+      <Link
+        to="/cart"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500"
+      >
+        <ArrowLeft size={16} />
+        Back to cart
+      </Link>
+      <div className="mt-7 grid gap-8 lg:grid-cols-[1fr_380px]">
+        <div>
+          <h1 className="text-4xl font-black">Checkout</h1>
+          <p className="mt-2 text-slate-500">Shipping information</p>
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="mt-7 grid gap-5 rounded-3xl border bg-white p-6 sm:grid-cols-2"
+          >
+            {fields.map((field) => (
+              <label
+                key={field.name}
+                className={
+                  field.name === "email" || field.name === "address"
+                    ? "sm:col-span-2"
+                    : ""
+                }
+              >
+                <span className="text-sm font-bold">{field.label}</span>
+                <input
+                  {...register(field.name)}
+                  type={field.type ?? "text"}
+                  placeholder={field.placeholder}
+                  className="focus-ring mt-2 w-full rounded-xl border border-slate-200 px-4 py-3"
+                />
+                <span className="mt-1 block min-h-5 text-xs text-red-600">
+                  {errors[field.name]?.message}
+                </span>
+              </label>
+            ))}
+            <button className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3.5 font-bold text-white hover:bg-brand-600 sm:col-span-2">
+              <LockKeyhole size={17} />
+              Validate and continue
+            </button>
+          </form>
+        </div>
+        <aside className="h-fit rounded-3xl border bg-white p-6">
+          <h2 className="font-bold">Your order · {items.length} items</h2>
+          <div className="mt-5 space-y-3">
+            {items.map((item) => (
+              <div key={item.id} className="flex justify-between gap-3 text-sm">
+                <span className="text-slate-600">
+                  {item.quantity} × {item.name}
+                </span>
+                <b>${(item.quantity * item.price).toFixed(2)}</b>
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 flex justify-between border-t pt-5 text-lg font-black">
+            <span>Total</span>
+            <span>${(total + (total >= 75 ? 0 : 8)).toFixed(2)}</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
+}
