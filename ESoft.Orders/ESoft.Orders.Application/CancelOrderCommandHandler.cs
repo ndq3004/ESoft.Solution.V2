@@ -14,7 +14,9 @@ public sealed class CancelOrderCommandHandler(
     public async Task Handle(CancelOrderCommand request, CancellationToken cancellationToken)
     {
         var order = await orderRepository.GetAsync(request.OrderId, cancellationToken);
-        order?.Cancel();
+        if (order is null) throw new KeyNotFoundException($"Order '{request.OrderId}' was not found.");
+        order.Cancel();
+        await orderRepository.UpdateAsync(order, cancellationToken);
 
         logger.LogWarning("Order {OrderId} cancelled. Reason: {Reason}", request.OrderId, request.Reason);
         await integrationEventPublisher.PublishCancelledAsync(request.OrderId, cancellationToken);

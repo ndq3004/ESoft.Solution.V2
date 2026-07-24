@@ -12,7 +12,7 @@ public sealed class RefundPaymentConsumer(
 {
     public async Task Consume(ConsumeContext<RefundPayment> context)
     {
-        await mediator.Send(new RefundPaymentCommand(context.Message.OrderId, context.Message.PaymentId), context.CancellationToken);
+        await mediator.Send(new RefundPaymentCommand(context.Message.OrderId, context.Message.PaymentId, context.Message.Amount), context.CancellationToken);
         await publishEndpoint.Publish(new PaymentRefunded(
             Guid.NewGuid(),
             context.Message.CorrelationId,

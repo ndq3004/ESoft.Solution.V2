@@ -18,7 +18,8 @@ public sealed class ChargePaymentConsumer(
             var result = await mediator.Send(new ChargePaymentCommand(
                 context.Message.OrderId,
                 context.Message.CustomerId,
-                context.Message.Amount), context.CancellationToken);
+                context.Message.Amount,
+                context.Message.Currency), context.CancellationToken);
 
             await publishEndpoint.Publish(new PaymentCharged(
                 Guid.NewGuid(),

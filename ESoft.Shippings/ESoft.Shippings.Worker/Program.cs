@@ -2,11 +2,15 @@ using ESoft.Shippings.Worker.Consumers;
 using ESoft.Shippings.Worker.Domain;
 using ESoft.Shippings.Worker.Infrastructure;
 using MassTransit;
+using Microsoft.EntityFrameworkCore;
 
 var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
-builder.Services.AddSingleton<IShipmentRepository, InMemoryShipmentRepository>();
+builder.Services.AddDbContext<ShippingDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("Shipping")
+        ?? throw new InvalidOperationException("ConnectionStrings:Shipping is required.")));
+builder.Services.AddScoped<IShipmentRepository, EfShipmentRepository>();
 
 builder.Services.AddMassTransit(config =>
 {

@@ -68,3 +68,9 @@ Every backend API exposes the same discovery endpoints in all environments:
 These conventions apply to Cart, CRM, Identity, Notifications, Orders, Products, Promotions, Search, and SignalR APIs. Worker projects do not host HTTP endpoints and are not included. Configure a unique base URL for each API when running several services together; a monitoring application can combine that base URL with the paths above.
 
 The browser entry point is `ESoft.Gateway` at `http://localhost:5100`. It routes the versioned `/api/v1` contracts and owns the development CORS policy. Configure the web app with `VITE_API_BASE_URL=http://localhost:5100/api/v1`; backend services remain independently addressable for service-to-service traffic and diagnostics.
+
+## P2 persistence
+
+Orders, Inventory, Payments and Shipping use service-owned SQL Server databases and EF Core migrations. Copy `.env.persistence.example` into your local secret/environment setup, set a non-committed SQL password, and start local SQL Server with `docker compose -f docker-compose.persistence.yml up -d`. Applications do not run production migrations automatically.
+
+Restore the pinned local EF tool with `dotnet tool restore`. Migration bundles and validation scripts are under `scripts/persistence`; operational guidance is under `docs/operations`. Each service owns its own `DbContext`, migrations and connection string.

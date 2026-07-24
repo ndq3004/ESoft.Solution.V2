@@ -37,6 +37,7 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                     context.Saga.CustomerId = context.Message.CustomerId;
                     context.Saga.ShipToAddress = context.Message.ShipToAddress;
                     context.Saga.TotalAmount = context.Message.TotalAmount;
+                    context.Saga.Currency = context.Message.Currency;
                 })
                 .Publish(context => new ReserveInventory(
                     Guid.NewGuid(),
@@ -54,7 +55,8 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                     DateTimeOffset.UtcNow,
                     context.Saga.CorrelationId,
                     context.Saga.CustomerId,
-                    context.Saga.TotalAmount))
+                    context.Saga.TotalAmount,
+                    context.Saga.Currency))
                 .TransitionTo(AwaitingPayment),
             When(InventoryReservationFailed)
                 .Then(context => context.Saga.FailureReason = context.Message.Reason)

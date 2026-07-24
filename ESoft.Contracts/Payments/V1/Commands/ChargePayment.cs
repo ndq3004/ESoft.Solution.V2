@@ -6,4 +6,5 @@ public sealed record ChargePayment(
     DateTimeOffset OccurredAtUtc,
     Guid OrderId,
     Guid CustomerId,
-    decimal Amount);
+    decimal Amount,
+    string Currency = "USD");

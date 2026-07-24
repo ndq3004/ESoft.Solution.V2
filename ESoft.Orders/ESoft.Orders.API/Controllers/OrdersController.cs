@@ -16,7 +16,9 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken)
     {
         var lines = request.Lines
-            .Select(line => new OrderLine(line.ProductId, line.Quantity, line.UnitPrice))
+            .Select(line => new OrderLine(
+                line.ProductId, line.Quantity, line.UnitPrice, line.VariantId,
+                line.Sku, line.DisplayName, line.Currency, line.Discount, line.Tax))
             .ToArray();
         var result = await mediator.Send(
             new CreateOrderCommand(request.CustomerId, request.ShipToAddress, lines),
@@ -26,9 +28,16 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
     }
 
     [HttpGet("{orderId:guid}")]
-    public ActionResult<OrderProcessingResponse> GetOrder(Guid orderId) =>
-        Accepted(new OrderProcessingResponse(
-            orderId,
-            "Processing",
-            "Order processing is asynchronous. Watch service logs for saga progress."));
+    public async Task<ActionResult<OrderProcessingResponse>> GetOrder(Guid orderId, CancellationToken cancellationToken)
+    {
+        var order = await mediator.Send(new GetOrderQuery(orderId), cancellationToken);
+        if (order is null) return NotFound();
+        var lines = order.Lines.Select(line => new OrderLineSnapshotResponse(
+            line.ProductId, line.VariantId, line.Sku, line.DisplayName, line.Quantity,
+            line.UnitPrice, line.Discount, line.Tax, line.LineTotal, line.Currency)).ToArray();
+        return Ok(new OrderProcessingResponse(
+            order.Id, order.Status.ToString(), "Order snapshot loaded from Orders storage.",
+            order.CustomerId, order.ShipToAddress, lines, order.Subtotal, order.DiscountTotal,
+            order.TaxTotal, order.TotalAmount, order.Currency, order.SubmittedAtUtc));
+    }
 }

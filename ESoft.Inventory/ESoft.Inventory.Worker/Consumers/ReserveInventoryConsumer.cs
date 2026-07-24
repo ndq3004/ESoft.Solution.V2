@@ -19,7 +19,9 @@ public sealed class ReserveInventoryConsumer(
             var lines = context.Message.Lines.Select(line => new InventoryReservationLine(
                 line.ProductId,
                 line.Quantity,
-                line.UnitPrice)).ToArray();
+                line.UnitPrice,
+                line.VariantId,
+                line.Sku)).ToArray();
             await mediator.Send(new ReserveInventoryCommand(context.Message.OrderId, lines), context.CancellationToken);
             await publishEndpoint.Publish(new InventoryReserved(
                 Guid.NewGuid(),

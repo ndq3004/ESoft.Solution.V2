@@ -4,8 +4,10 @@ using ESoft.Orders.Domain;
 using ESoft.Orders.Infrastructure;
 using ESoft.Orders.Infrastructure.Consumers;
 using ESoft.Orders.Infrastructure.Messaging;
+using ESoft.Orders.Infrastructure.Persistence;
 using ESoft.Orders.Infrastructure.Sagas;
 using MassTransit;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,7 +17,10 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
 builder.Services.AddEsoftApiFoundation();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<CreateOrderCommand>());
-builder.Services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
+builder.Services.AddDbContext<OrdersDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("Orders")
+        ?? throw new InvalidOperationException("ConnectionStrings:Orders is required.")));
+builder.Services.AddScoped<IOrderRepository, EfOrderRepository>();
 builder.Services.AddScoped<IOrderIntegrationEventPublisher, MassTransitOrderIntegrationEventPublisher>();
 
 builder.Services.AddMassTransit(config =>

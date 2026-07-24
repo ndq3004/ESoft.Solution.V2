@@ -2,11 +2,15 @@ using ESoft.Payments.Service.Consumers;
 using ESoft.Payments.Service.Domain;
 using ESoft.Payments.Service.Infrastructure;
 using MassTransit;
+using Microsoft.EntityFrameworkCore;
 
 var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
-builder.Services.AddSingleton<IPaymentRepository, InMemoryPaymentRepository>();
+builder.Services.AddDbContext<PaymentsDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("Payments")
+        ?? throw new InvalidOperationException("ConnectionStrings:Payments is required.")));
+builder.Services.AddScoped<IPaymentRepository, EfPaymentRepository>();
 
 builder.Services.AddMassTransit(config =>
 {

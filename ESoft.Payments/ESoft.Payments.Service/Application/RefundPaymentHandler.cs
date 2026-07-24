@@ -9,7 +9,7 @@ public sealed class RefundPaymentHandler(
 {
     public async Task Handle(RefundPaymentCommand request, CancellationToken cancellationToken)
     {
-        await paymentRepository.RefundAsync(request.PaymentId, request.OrderId, cancellationToken);
+        await paymentRepository.RefundAsync(request.PaymentId, request.OrderId, request.Amount, cancellationToken);
         logger.LogWarning("Refunded payment {PaymentId} for order {OrderId}.", request.PaymentId, request.OrderId);
     }
 }

@@ -10,4 +10,5 @@ public sealed record OrderSubmitted(
     Guid CustomerId,
     string ShipToAddress,
     IReadOnlyCollection<OrderLine> Lines,
-    decimal TotalAmount);
+    decimal TotalAmount,
+    string Currency = "USD");

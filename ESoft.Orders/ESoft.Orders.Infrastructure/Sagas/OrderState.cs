@@ -16,6 +16,8 @@ public sealed class OrderState : SagaStateMachineInstance, ISagaVersion
 
     public decimal TotalAmount { get; set; }
 
+    public string Currency { get; set; } = "USD";
+
     public Guid? PaymentId { get; set; }
 
     public Guid? ShipmentId { get; set; }

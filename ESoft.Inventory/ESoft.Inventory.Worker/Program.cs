@@ -2,11 +2,15 @@ using ESoft.Inventory.Worker.Consumers;
 using ESoft.Inventory.Worker.Domain;
 using ESoft.Inventory.Worker.Infrastructure;
 using MassTransit;
+using Microsoft.EntityFrameworkCore;
 
 var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
-builder.Services.AddSingleton<IInventoryRepository, InMemoryInventoryRepository>();
+builder.Services.AddDbContext<InventoryDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("Inventory")
+        ?? throw new InvalidOperationException("ConnectionStrings:Inventory is required.")));
+builder.Services.AddScoped<IInventoryRepository, EfInventoryRepository>();
 
 builder.Services.AddMassTransit(config =>
 {

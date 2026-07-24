@@ -21,8 +21,15 @@ public sealed class MassTransitOrderIntegrationEventPublisher(IPublishEndpoint p
             order.Lines.Select(line => new ESoft.Contracts.Common.V1.OrderLine(
                 line.ProductId,
                 line.Quantity,
-                line.UnitPrice)).ToArray(),
-            order.TotalAmount);
+                line.UnitPrice,
+                line.VariantId,
+                line.Sku,
+                line.DisplayName,
+                line.Currency,
+                line.Discount,
+                line.Tax)).ToArray(),
+            order.TotalAmount,
+            order.Currency);
 
         return publishEndpoint.Publish(message, cancellationToken);
     }
