@@ -15,4 +15,9 @@
 
   <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\ESoft.Authorization\ESoft.Authorization.Abstractions\ESoft.Authorization.Abstractions.csproj" />
+    <ProjectReference Include="..\ESoft.Authorization\ESoft.Authorization.Local\ESoft.Authorization.Local.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -1,3 +1,5 @@
+using ESoft.Authorization.Abstractions;
+using ESoft.Authorization.Local;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +21,13 @@ public static class EsoftSecurityExtensions
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentPrincipal, HttpCurrentPrincipal>();
+        services.AddSingleton<IPrincipalContextFactory, ClaimsPrincipalContextFactory>();
+        services.AddSingleton(new LocalAuthorizationOptions
+        {
+            PolicyVersion = configuration["Authorization:PolicyVersion"]
+                ?? LocalAuthorizationOptions.DefaultPolicyVersion
+        });
+        services.AddSingleton<IAuthorizationDecisionService, LocalAuthorizationDecisionService>();
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
@@ -45,30 +54,24 @@ public static class EsoftSecurityExtensions
             options.FallbackPolicy = new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
                 .Build();
-            AddPermission(options, EsoftPolicies.OrdersCreate, EsoftPermissions.OrdersCreate);
-            AddPermission(options, EsoftPolicies.CartManageOwn, EsoftPermissions.CartManageOwn);
-            AddPermission(options, EsoftPolicies.CustomersManageOwn, EsoftPermissions.CustomersManageOwn);
-            AddPermission(options, EsoftPolicies.CatalogManage, EsoftPermissions.CatalogManage);
-            AddPermission(options, EsoftPolicies.PromotionsManage, EsoftPermissions.PromotionsManage);
-            AddPermission(options, EsoftPolicies.NotificationsManage, EsoftPermissions.NotificationsManage);
-            AddPermission(options, EsoftPolicies.UploadsManage, EsoftPermissions.UploadsManage);
-            options.AddPolicy(EsoftPolicies.OrdersRead, policy =>
-                policy.RequireAuthenticatedUser().AddRequirements(new CustomerOwnerRequirement()));
-            options.AddPolicy(EsoftPolicies.NotificationsRead, policy =>
-                policy.RequireAssertion(context =>
-                    context.User.HasClaim(EsoftClaims.Permission, EsoftPermissions.NotificationsReadOwn)
-                    || context.User.HasClaim(EsoftClaims.Permission, EsoftPermissions.NotificationsManage)
-                    || context.User.IsInRole(EsoftRoles.Administrator)));
+            AddAction(options, EsoftPolicies.OrdersCreate, AuthorizationActions.Orders.Create);
+            AddAction(options, EsoftPolicies.CartManageOwn, AuthorizationActions.Carts.Modify);
+            AddAction(options, EsoftPolicies.CustomersManageOwn, AuthorizationActions.Customers.Create);
+            AddAction(options, EsoftPolicies.CatalogManage, AuthorizationActions.Catalog.Manage);
+            AddAction(options, EsoftPolicies.PromotionsManage, AuthorizationActions.Promotions.Manage);
+            AddAction(options, EsoftPolicies.NotificationsManage, AuthorizationActions.Notifications.Send);
+            AddAction(options, EsoftPolicies.UploadsManage, AuthorizationActions.Uploads.Create);
+            AddAction(options, EsoftPolicies.OrdersRead, AuthorizationActions.Orders.Read);
+            AddAction(options, EsoftPolicies.NotificationsRead, AuthorizationActions.Notifications.Read);
         });
-        services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
-        services.AddSingleton<IAuthorizationHandler, CustomerOwnerAuthorizationHandler>();
+        services.AddSingleton<IAuthorizationHandler, AuthorizationActionHandler>();
         return services;
     }
 
-    private static void AddPermission(
+    private static void AddAction(
         AuthorizationOptions options,
         string policy,
-        string permission) =>
+        string action) =>
         options.AddPolicy(policy, builder =>
-            builder.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(permission)));
+            builder.RequireAuthenticatedUser().AddRequirements(new AuthorizationActionRequirement(action)));
 }

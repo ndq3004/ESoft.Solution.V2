@@ -7,6 +7,8 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2"><PrivateAssets>all</PrivateAssets></PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\ESoft.Authorization\ESoft.Authorization.Abstractions\ESoft.Authorization.Abstractions.csproj" />
+    <ProjectReference Include="..\..\ESoft.Authorization\ESoft.Authorization.Local\ESoft.Authorization.Local.csproj" />
     <ProjectReference Include="..\..\ESoft.Core\ESoft.Core.csproj" />
     <ProjectReference Include="..\..\ESoft.Identity\ESoft.Identity.Application\ESoft.Identity.Application.csproj" />
     <ProjectReference Include="..\..\ESoft.Identity\ESoft.Identity.Infrastructure\ESoft.Identity.Infrastructure.csproj" />

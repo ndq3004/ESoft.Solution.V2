@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ESoft.Authorization.Abstractions;
 using Esoft.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -44,9 +45,13 @@ public sealed class AuthorizationTests
             new Claim(EsoftClaims.CustomerId, customerA.ToString()));
 
         Assert.True((await authorization.AuthorizeAsync(
-            principal, new CustomerResource(customerA), EsoftPolicies.OrdersRead)).Succeeded);
+            principal,
+            AuthorizationResources.Order(Guid.NewGuid(), customerA),
+            EsoftPolicies.OrdersRead)).Succeeded);
         Assert.False((await authorization.AuthorizeAsync(
-            principal, new CustomerResource(Guid.NewGuid()), EsoftPolicies.OrdersRead)).Succeeded);
+            principal,
+            AuthorizationResources.Order(Guid.NewGuid(), Guid.NewGuid()),
+            EsoftPolicies.OrdersRead)).Succeeded);
     }
 
     [Fact]

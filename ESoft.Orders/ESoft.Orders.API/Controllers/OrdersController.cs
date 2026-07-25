@@ -5,6 +5,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Esoft.Core.Security;
+using ESoft.Authorization.Abstractions;
 
 namespace ESoft.Orders.API.Controllers;
 
@@ -47,7 +48,9 @@ public sealed class OrdersController(
         var order = await mediator.Send(new GetOrderQuery(orderId), cancellationToken);
         if (order is null) return NotFound();
         var authorizationResult = await authorization.AuthorizeAsync(
-            User, new CustomerResource(order.CustomerId), EsoftPolicies.OrdersRead);
+            User,
+            AuthorizationResources.Order(order.Id, order.CustomerId, order.Status.ToString()),
+            EsoftPolicies.OrdersRead);
         if (!authorizationResult.Succeeded) return Forbid();
         var lines = order.Lines.Select(line => new OrderLineSnapshotResponse(
             line.ProductId, line.VariantId, line.Sku, line.DisplayName, line.Quantity,
