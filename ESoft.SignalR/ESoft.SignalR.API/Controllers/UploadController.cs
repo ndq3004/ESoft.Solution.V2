@@ -6,7 +6,7 @@ using Esoft.Core.Security;
 namespace ESoft.SignalR.API.Controllers
 {
     [ApiController]
-    [Authorize(Policy = EsoftPolicies.UploadsManage)]
+    [Authorize]
     [Route("api/v1/uploads")]
     public class UploadController : ControllerBase
     {
@@ -17,12 +17,14 @@ namespace ESoft.SignalR.API.Controllers
             _logger = logger;
         }
 
+        [Authorize(Policy = EsoftPolicies.UploadsRead)]
         [HttpGet]
         public ActionResult<UploadStatusResponse> UploadStatus()
         {
             return Ok(new UploadStatusResponse("Ready"));
         }
 
+        [Authorize(Policy = EsoftPolicies.UploadsCreate)]
         [HttpPost]
         public IActionResult Upload(IFormFile file)
         {

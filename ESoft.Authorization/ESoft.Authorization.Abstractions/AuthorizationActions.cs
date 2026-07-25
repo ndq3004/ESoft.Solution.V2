@@ -79,6 +79,11 @@ public static class AuthorizationActions
         public const string Create = "uploads.create";
     }
 
+    public static class Realtime
+    {
+        public const string Connect = "realtime.connect";
+    }
+
     public static readonly IReadOnlySet<string> All = new HashSet<string>(
         [
             Orders.Create, Orders.Read, Orders.Cancel, Orders.Refund, Orders.Fulfill,
@@ -91,7 +96,8 @@ public static class AuthorizationActions
             Shipments.Create, Shipments.Update, Shipments.Read,
             Notifications.Read, Notifications.Send,
             Reports.Read,
-            Uploads.Read, Uploads.Create
+            Uploads.Read, Uploads.Create,
+            Realtime.Connect
         ],
         StringComparer.OrdinalIgnoreCase);
 }

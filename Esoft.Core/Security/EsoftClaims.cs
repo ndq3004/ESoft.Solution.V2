@@ -35,6 +35,7 @@ public static class EsoftPermissions
     public const string NotificationsManage = AuthorizationCapabilities.NotificationsManage;
     public const string ReportsRead = AuthorizationCapabilities.ReportsRead;
     public const string UploadsManage = AuthorizationCapabilities.UploadsManage;
+    public const string RealtimeConnect = AuthorizationCapabilities.RealtimeConnect;
 
     public static IReadOnlySet<string> All => AuthorizationCapabilities.All;
 }
@@ -43,11 +44,20 @@ public static class EsoftPolicies
 {
     public const string OrdersCreate = EsoftPermissions.OrdersCreate;
     public const string OrdersRead = AuthorizationActions.Orders.Read;
+    public const string CartRead = AuthorizationActions.Carts.Read;
+    public const string CartModify = AuthorizationActions.Carts.Modify;
     public const string CartManageOwn = EsoftPermissions.CartManageOwn;
+    public const string CustomersCreate = AuthorizationActions.Customers.Create;
+    public const string CustomersRead = AuthorizationActions.Customers.Read;
+    public const string CustomersUpdate = AuthorizationActions.Customers.Update;
     public const string CustomersManageOwn = EsoftPermissions.CustomersManageOwn;
+    public const string CatalogIndex = AuthorizationActions.Catalog.Index;
     public const string CatalogManage = EsoftPermissions.CatalogManage;
     public const string PromotionsManage = EsoftPermissions.PromotionsManage;
     public const string NotificationsRead = AuthorizationActions.Notifications.Read;
     public const string NotificationsManage = EsoftPermissions.NotificationsManage;
+    public const string UploadsRead = AuthorizationActions.Uploads.Read;
+    public const string UploadsCreate = AuthorizationActions.Uploads.Create;
     public const string UploadsManage = EsoftPermissions.UploadsManage;
+    public const string RealtimeConnect = AuthorizationActions.Realtime.Connect;
 }

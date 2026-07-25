@@ -2,7 +2,8 @@
 
 namespace ESoft.SignalR.API
 {
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Microsoft.AspNetCore.Authorization.Authorize(
+        Policy = Esoft.Core.Security.EsoftPolicies.RealtimeConnect)]
     public class ChatHub : Hub
     {
         public async Task SendMessage(string user, string message)

@@ -30,7 +30,7 @@ public sealed class SearchController(ProductSearchService service) : ControllerB
         return Ok(new ProductSearchResponse(items, items.Length));
     }
 
-    [Authorize(Policy = EsoftPolicies.CatalogManage)]
+    [Authorize(Policy = EsoftPolicies.CatalogIndex)]
     [HttpPut("{productId:guid}")]
     public async Task<IActionResult> Index(
         Guid productId,

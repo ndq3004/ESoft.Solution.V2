@@ -16,14 +16,18 @@ public sealed class OrdersController(
     ICurrentPrincipal currentPrincipal,
     IAuthorizationService authorization) : ControllerBase
 {
-    [Authorize(Policy = EsoftPolicies.OrdersCreate)]
+    [Authorize]
     [HttpPost]
     public async Task<ActionResult<CreateOrderResponse>> CreateOrder(
         CreateOrderRequest request,
         CancellationToken cancellationToken)
     {
         if (currentPrincipal.CustomerId is not { } customerId) return Forbid();
-        if (request.CustomerId != Guid.Empty && request.CustomerId != customerId) return Forbid();
+        var authorizationResult = await authorization.AuthorizeAsync(
+            User,
+            AuthorizationResources.Customer(customerId),
+            EsoftPolicies.OrdersCreate);
+        if (!authorizationResult.Succeeded) return Forbid();
         var lines = request.Lines
             .Select(line => new OrderLine(
                 line.ProductId, line.Quantity, line.UnitPrice, line.VariantId,

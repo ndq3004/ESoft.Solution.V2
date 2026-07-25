@@ -139,6 +139,91 @@ public sealed class LocalAuthorizationDecisionTests
         Assert.False(result.Succeeded);
     }
 
+    [Fact]
+    public async Task EveryCatalogActionIsRecognizedForAdministrator()
+    {
+        var service = new LocalAuthorizationDecisionService();
+        var principal = Principal(AuthorizationRoles.Administrator);
+
+        foreach (var action in AuthorizationActions.All)
+        {
+            var decision = await service.AuthorizeAsync(
+                new AuthorizationRequest(principal, action));
+            Assert.True(decision.Allowed, $"Administrator action was not registered: {action}");
+        }
+    }
+
+    [Fact]
+    public void CacheKeyIsDeterministicAndPolicyVersionSensitive()
+    {
+        var factory = new AuthorizationCacheKeyFactory();
+        var principalId = Guid.NewGuid();
+        var requestA = new AuthorizationRequest(
+            new PrincipalContext(
+                principalId, null, null,
+                roles: [AuthorizationRoles.Support, AuthorizationRoles.Reporting],
+                permissions: [AuthorizationCapabilities.OrdersReadAny]),
+            AuthorizationActions.Orders.Read);
+        var requestB = new AuthorizationRequest(
+            new PrincipalContext(
+                principalId, null, null,
+                roles: [AuthorizationRoles.Reporting, AuthorizationRoles.Support],
+                permissions: [AuthorizationCapabilities.OrdersReadAny]),
+            AuthorizationActions.Orders.Read);
+
+        Assert.Equal(
+            factory.Create(requestA, "v1"),
+            factory.Create(requestB, "v1"));
+        Assert.NotEqual(
+            factory.Create(requestA, "v1"),
+            factory.Create(requestA, "v2"));
+    }
+
+    [Fact]
+    public async Task CacheRequiresVersionForResourceDecisions()
+    {
+        var inner = new LocalAuthorizationDecisionService();
+        var options = new LocalAuthorizationOptions
+        {
+            CacheDuration = TimeSpan.FromSeconds(5)
+        };
+        var service = new CachingAuthorizationDecisionService(
+            inner,
+            new AuthorizationCacheKeyFactory(),
+            options);
+        var principal = Principal(AuthorizationRoles.Administrator);
+        var administrativeRequest = new AuthorizationRequest(
+            principal, AuthorizationActions.Catalog.Manage);
+        var first = await service.AuthorizeAsync(administrativeRequest);
+        var second = await service.AuthorizeAsync(administrativeRequest);
+        Assert.Same(first, second);
+
+        var resourceRequest = new AuthorizationRequest(
+            principal,
+            AuthorizationActions.Orders.Read,
+            AuthorizationResources.Order(Guid.NewGuid(), Guid.NewGuid()));
+        var resourceFirst = await service.AuthorizeAsync(resourceRequest);
+        var resourceSecond = await service.AuthorizeAsync(resourceRequest);
+        Assert.NotSame(resourceFirst, resourceSecond);
+    }
+
+    [Theory]
+    [InlineData("Remote")]
+    [InlineData("unsupported")]
+    public void UnsupportedOrUninstalledAuthorizationModeFailsStartup(string mode)
+    {
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["Authentication:Authority"] = "https://issuer.example.test",
+                ["Authentication:Audience"] = "esoft-tests",
+                ["Authorization:Mode"] = mode
+            }).Build();
+
+        Assert.Throws<InvalidOperationException>(() => services.AddEsoftSecurity(configuration));
+    }
+
     private static PrincipalContext Principal(string role, Guid? customerId = null) =>
         new(Guid.NewGuid(), customerId, null, roles: [role]);
 

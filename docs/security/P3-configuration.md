@@ -9,6 +9,9 @@ Authentication__Audience=api://<esoft-api-client-id>
 Authentication__RequireHttpsMetadata=true
 Authentication__ClockSkewSeconds=60
 ConnectionStrings__Identity=<identity-sql-connection>
+Authorization__Mode=Local
+Authorization__PolicyVersion=p3.1-local-v1
+Authorization__CacheDurationSeconds=0
 ```
 
 The source fallback uses non-existent placeholders. Local public endpoints and
@@ -33,3 +36,13 @@ token are available, customer-owned APIs correctly return 403.
 - Health checks
 
 All other endpoints require authentication by fallback policy.
+
+## Authorization runtime
+
+`Local` là mode duy nhất được cài hiện tại. `Remote` là configuration contract cho
+OPA/OpenFGA/Cedar/custom adapter về sau và sẽ fail startup cho đến khi adapter thật
+được cài; hệ thống không tự fallback sang local.
+
+Decision cache mặc định tắt. Nếu bật, giá trị bị clamp trong khoảng 0–60 giây.
+Resource decisions chỉ cache khi có `authorizationResourceVersion`. Distributed
+cache, invalidation events, availability và production telemetry thuộc P6.

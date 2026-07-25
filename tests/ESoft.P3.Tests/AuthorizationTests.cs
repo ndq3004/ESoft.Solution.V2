@@ -55,6 +55,74 @@ public sealed class AuthorizationTests
     }
 
     [Fact]
+    public async Task CartPoliciesUseResourceOwnership()
+    {
+        await using var provider = BuildProvider();
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+        var customerId = Guid.NewGuid();
+        var principal = Principal(
+            EsoftRoles.Customer,
+            new Claim(EsoftClaims.CustomerId, customerId.ToString()));
+
+        Assert.True((await authorization.AuthorizeAsync(
+            principal,
+            AuthorizationResources.Cart(customerId),
+            EsoftPolicies.CartModify)).Succeeded);
+        Assert.False((await authorization.AuthorizeAsync(
+            principal,
+            AuthorizationResources.Cart(Guid.NewGuid()),
+            EsoftPolicies.CartModify)).Succeeded);
+    }
+
+    [Fact]
+    public async Task CustomerProfileCreationUsesTrustedCustomerResource()
+    {
+        await using var provider = BuildProvider();
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+        var customerId = Guid.NewGuid();
+        var principal = Principal(
+            EsoftRoles.Customer,
+            new Claim(EsoftClaims.CustomerId, customerId.ToString()));
+
+        Assert.True((await authorization.AuthorizeAsync(
+            principal,
+            AuthorizationResources.Customer(customerId),
+            EsoftPolicies.CustomersCreate)).Succeeded);
+        Assert.False((await authorization.AuthorizeAsync(
+            principal,
+            AuthorizationResources.Customer(Guid.NewGuid()),
+            EsoftPolicies.CustomersCreate)).Succeeded);
+    }
+
+    [Fact]
+    public async Task NotificationReadFailsClosedWithoutTrustedOwner()
+    {
+        await using var provider = BuildProvider();
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+
+        Assert.False((await authorization.AuthorizeAsync(
+            Principal(EsoftRoles.Customer),
+            resource: null,
+            EsoftPolicies.NotificationsRead)).Succeeded);
+        Assert.True((await authorization.AuthorizeAsync(
+            Principal(EsoftRoles.Administrator),
+            resource: null,
+            EsoftPolicies.NotificationsRead)).Succeeded);
+    }
+
+    [Fact]
+    public async Task AuthenticatedCustomerCanUseRealtimePolicy()
+    {
+        await using var provider = BuildProvider();
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+
+        Assert.True((await authorization.AuthorizeAsync(
+            Principal(EsoftRoles.Customer),
+            resource: null,
+            EsoftPolicies.RealtimeConnect)).Succeeded);
+    }
+
+    [Fact]
     public async Task AnonymousPrincipalFailsFallbackPolicy()
     {
         await using var provider = BuildProvider();

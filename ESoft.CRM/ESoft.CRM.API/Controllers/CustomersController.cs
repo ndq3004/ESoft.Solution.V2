@@ -4,21 +4,27 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Esoft.Core.Security;
+using ESoft.Authorization.Abstractions;
 
 namespace ESoft.CRM.API.Controllers
 {
     [ApiController]
     [Route("api/v1/customers")]
-    [Authorize(Policy = EsoftPolicies.CustomersManageOwn)]
+    [Authorize]
     public class CustomersController : ControllerBase
     {
         private readonly IMediator _mediator;
         private readonly ICurrentPrincipal _currentPrincipal;
+        private readonly IAuthorizationService _authorization;
 
-        public CustomersController(IMediator mediator, ICurrentPrincipal currentPrincipal)
+        public CustomersController(
+            IMediator mediator,
+            ICurrentPrincipal currentPrincipal,
+            IAuthorizationService authorization)
         {
             _mediator = mediator;
             _currentPrincipal = currentPrincipal;
+            _authorization = authorization;
         }
 
 
@@ -28,6 +34,11 @@ namespace ESoft.CRM.API.Controllers
             CancellationToken cancellationToken)
         {
             if (_currentPrincipal.CustomerId is not { } customerId) return Forbid();
+            var authorizationResult = await _authorization.AuthorizeAsync(
+                User,
+                AuthorizationResources.Customer(customerId),
+                EsoftPolicies.CustomersCreate);
+            if (!authorizationResult.Succeeded) return Forbid();
             var customer = await _mediator.Send(new RegisterCustomerCommand
             {
                 Id = customerId,

@@ -30,3 +30,7 @@ resource data.
 - Phase 4 adapted ASP.NET policies to the decision service.
 - Phase 5 standardized non-PII resource references and factories.
 - Remote availability, caching, telemetry and audit hardening belong to P6.
+- P3.1 defines a disabled-by-default local cache and deterministic cache keys;
+  distributed cache and invalidation operations remain P6 concerns.
+- Enabling `Remote` without an installed adapter is a startup error, never a silent
+  fallback.

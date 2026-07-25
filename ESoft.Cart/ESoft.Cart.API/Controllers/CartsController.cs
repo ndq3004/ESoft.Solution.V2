@@ -4,18 +4,21 @@ using ESoft.Cart.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Esoft.Core.Security;
+using ESoft.Authorization.Abstractions;
 
 namespace ESoft.Cart.API.Controllers;
 
 [ApiController]
-[Authorize(Policy = EsoftPolicies.CartManageOwn)]
+[Authorize]
 [Route("api/v1/carts")]
-public sealed class CartsController(CartService service, ICurrentPrincipal currentPrincipal) : ControllerBase
+public sealed class CartsController(
+    CartService service,
+    IAuthorizationService authorization) : ControllerBase
 {
     [HttpGet("{customerId:guid}")]
     public async Task<ActionResult<CartResponse>> Get(Guid customerId, CancellationToken cancellationToken)
     {
-        if (!IsCurrentCustomer(customerId)) return Forbid();
+        if (!await IsAuthorizedAsync(customerId, EsoftPolicies.CartRead)) return Forbid();
         return Ok(ToResponse(await service.GetAsync(customerId, cancellationToken)));
     }
 
@@ -25,7 +28,7 @@ public sealed class CartsController(CartService service, ICurrentPrincipal curre
         SetCartItemRequest request,
         CancellationToken cancellationToken)
     {
-        if (!IsCurrentCustomer(customerId)) return Forbid();
+        if (!await IsAuthorizedAsync(customerId, EsoftPolicies.CartModify)) return Forbid();
         return Ok(ToResponse(await service.SetItemAsync(
             customerId,
             new CartItemInput(request.ProductId, request.ProductName, request.UnitPrice, request.Quantity),
@@ -35,12 +38,15 @@ public sealed class CartsController(CartService service, ICurrentPrincipal curre
     [HttpDelete("{customerId:guid}/items/{productId:guid}")]
     public async Task<ActionResult<CartResponse>> RemoveItem(Guid customerId, Guid productId, CancellationToken cancellationToken)
     {
-        if (!IsCurrentCustomer(customerId)) return Forbid();
+        if (!await IsAuthorizedAsync(customerId, EsoftPolicies.CartModify)) return Forbid();
         return Ok(ToResponse(await service.RemoveItemAsync(customerId, productId, cancellationToken)));
     }
 
-    private bool IsCurrentCustomer(Guid customerId) =>
-        currentPrincipal.CustomerId is { } trustedCustomerId && trustedCustomerId == customerId;
+    private async Task<bool> IsAuthorizedAsync(Guid customerId, string policy) =>
+        (await authorization.AuthorizeAsync(
+            User,
+            AuthorizationResources.Cart(customerId),
+            policy)).Succeeded;
 
     private static CartResponse ToResponse(ShoppingCart cart) =>
         new(

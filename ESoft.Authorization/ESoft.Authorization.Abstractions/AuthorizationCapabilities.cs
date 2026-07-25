@@ -19,13 +19,14 @@ public static class AuthorizationCapabilities
     public const string NotificationsManage = "notifications.manage";
     public const string ReportsRead = "reports.read";
     public const string UploadsManage = "uploads.manage";
+    public const string RealtimeConnect = "realtime.connect";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(
         [
             OrdersCreate, OrdersReadOwn, OrdersReadAny, OrdersManageFulfillment,
             CartManageOwn, CustomersManageOwn, CustomersReadAny, CatalogManage,
             PromotionsManage, NotificationsReadOwn, NotificationsManage,
-            ReportsRead, UploadsManage
+            ReportsRead, UploadsManage, RealtimeConnect
         ],
         StringComparer.OrdinalIgnoreCase);
 }

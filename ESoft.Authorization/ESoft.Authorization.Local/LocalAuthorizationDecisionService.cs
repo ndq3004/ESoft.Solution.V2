@@ -21,18 +21,22 @@ public sealed class LocalAuthorizationDecisionService : IAuthorizationDecisionSe
                 AuthorizationCapabilities.OrdersReadOwn,
                 AuthorizationCapabilities.CartManageOwn,
                 AuthorizationCapabilities.CustomersManageOwn,
-                AuthorizationCapabilities.NotificationsReadOwn),
+                AuthorizationCapabilities.NotificationsReadOwn,
+                AuthorizationCapabilities.RealtimeConnect),
             [AuthorizationRoles.Administrator] = AuthorizationCapabilities.All,
             [AuthorizationRoles.Support] = Set(
                 AuthorizationCapabilities.OrdersReadAny,
                 AuthorizationCapabilities.CustomersReadAny,
-                AuthorizationCapabilities.NotificationsReadOwn),
+                AuthorizationCapabilities.NotificationsReadOwn,
+                AuthorizationCapabilities.RealtimeConnect),
             [AuthorizationRoles.Fulfillment] = Set(
                 AuthorizationCapabilities.OrdersReadAny,
-                AuthorizationCapabilities.OrdersManageFulfillment),
+                AuthorizationCapabilities.OrdersManageFulfillment,
+                AuthorizationCapabilities.RealtimeConnect),
             [AuthorizationRoles.Reporting] = Set(
                 AuthorizationCapabilities.OrdersReadAny,
-                AuthorizationCapabilities.ReportsRead)
+                AuthorizationCapabilities.ReportsRead,
+                AuthorizationCapabilities.RealtimeConnect)
         };
 
     private static readonly IReadOnlyDictionary<string, ActionRule> Rules =
@@ -46,16 +50,15 @@ public sealed class LocalAuthorizationDecisionService : IAuthorizationDecisionSe
             [AuthorizationActions.Orders.Refund] = AdministratorOnly(),
             [AuthorizationActions.Orders.Fulfill] = Required(AuthorizationCapabilities.OrdersManageFulfillment),
             [AuthorizationActions.Carts.Read] = Scoped(
-                AuthorizationCapabilities.CartManageOwn,
-                allowOwnWithoutResource: true),
+                AuthorizationCapabilities.CartManageOwn),
             [AuthorizationActions.Carts.Modify] = Scoped(
-                AuthorizationCapabilities.CartManageOwn,
-                allowOwnWithoutResource: true),
+                AuthorizationCapabilities.CartManageOwn),
             [AuthorizationActions.Customers.Read] = Scoped(
                 AuthorizationCapabilities.CustomersManageOwn,
                 AuthorizationCapabilities.CustomersReadAny,
                 allowOwnWithoutResource: true),
-            [AuthorizationActions.Customers.Create] = Required(AuthorizationCapabilities.CustomersManageOwn),
+            [AuthorizationActions.Customers.Create] = Scoped(
+                AuthorizationCapabilities.CustomersManageOwn),
             [AuthorizationActions.Customers.Update] = Scoped(
                 AuthorizationCapabilities.CustomersManageOwn,
                 AuthorizationCapabilities.CustomersReadAny,
@@ -75,12 +78,12 @@ public sealed class LocalAuthorizationDecisionService : IAuthorizationDecisionSe
             [AuthorizationActions.Shipments.Read] = Required(AuthorizationCapabilities.OrdersReadAny),
             [AuthorizationActions.Notifications.Read] = Scoped(
                 AuthorizationCapabilities.NotificationsReadOwn,
-                AuthorizationCapabilities.NotificationsManage,
-                allowOwnWithoutResource: true),
+                AuthorizationCapabilities.NotificationsManage),
             [AuthorizationActions.Notifications.Send] = Required(AuthorizationCapabilities.NotificationsManage),
             [AuthorizationActions.Reports.Read] = Required(AuthorizationCapabilities.ReportsRead),
             [AuthorizationActions.Uploads.Read] = Required(AuthorizationCapabilities.UploadsManage),
-            [AuthorizationActions.Uploads.Create] = Required(AuthorizationCapabilities.UploadsManage)
+            [AuthorizationActions.Uploads.Create] = Required(AuthorizationCapabilities.UploadsManage),
+            [AuthorizationActions.Realtime.Connect] = Required(AuthorizationCapabilities.RealtimeConnect)
         };
 
     private readonly string _policyVersion;
