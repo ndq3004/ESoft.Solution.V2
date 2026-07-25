@@ -16,6 +16,13 @@ builder.Services.AddMassTransit(config =>
 {
     config.AddConsumer<ChargePaymentConsumer>();
     config.AddConsumer<RefundPaymentConsumer>();
+    config.AddEntityFrameworkOutbox<PaymentsDbContext>(outbox =>
+    {
+        outbox.UseSqlServer();
+        outbox.DuplicateDetectionWindow = TimeSpan.FromMinutes(30);
+    });
+    config.AddConfigureEndpointsCallback((context, _, endpoint) =>
+        endpoint.UseEntityFrameworkOutbox<PaymentsDbContext>(context));
 
     config.UsingRabbitMq((context, cfg) =>
     {
@@ -26,6 +33,13 @@ builder.Services.AddMassTransit(config =>
             host.Password(rabbit.GetValue("Password", "guest")!);
         });
 
+        cfg.UseMessageRetry(retry =>
+        {
+            retry.Ignore<ArgumentException>();
+            retry.Ignore<InvalidOperationException>();
+            retry.Ignore<KeyNotFoundException>();
+            retry.Incremental(3, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2));
+        });
         cfg.ConfigureEndpoints(context);
     });
 });

@@ -16,7 +16,7 @@ public sealed class MassTransitOrderIntegrationEventPublisher(IPublishEndpoint p
         CancellationToken cancellationToken)
     {
         var message = new OrderSubmitted(
-            Guid.NewGuid(),
+            MessageIdentity.Create(order.Id, "order-submitted"),
             order.Id,
             DateTimeOffset.UtcNow,
             order.Id,
@@ -44,7 +44,7 @@ public sealed class MassTransitOrderIntegrationEventPublisher(IPublishEndpoint p
     public Task PublishCancelledAsync(Guid orderId, CancellationToken cancellationToken)
     {
         var message = new OrderCancelled(
-            Guid.NewGuid(),
+            MessageIdentity.Create(orderId, "order-cancelled"),
             orderId,
             DateTimeOffset.UtcNow,
             orderId);

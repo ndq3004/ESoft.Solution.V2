@@ -23,6 +23,7 @@ public sealed class PersistenceTests
         {
             await write.Database.EnsureCreatedAsync();
             await new EfOrderRepository(write).AddAsync(order, default);
+            await write.SaveChangesAsync();
         }
         await using var read = new OrdersDbContext(options);
         var restored = await new EfOrderRepository(read).GetAsync(order.Id, default);
@@ -42,6 +43,7 @@ public sealed class PersistenceTests
         {
             await seed.Database.EnsureCreatedAsync();
             await new EfOrderRepository(seed).AddAsync(order, default);
+            await seed.SaveChangesAsync();
         }
         await using var first = new OrdersDbContext(options);
         await using var second = new OrdersDbContext(options);
@@ -51,8 +53,10 @@ public sealed class PersistenceTests
         var staleOrder = (await secondRepository.GetAsync(order.Id, default))!;
         firstOrder.Cancel();
         await firstRepository.UpdateAsync(firstOrder, default);
+        await first.SaveChangesAsync();
         staleOrder.Cancel();
-        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => secondRepository.UpdateAsync(staleOrder, default));
+        await secondRepository.UpdateAsync(staleOrder, default);
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
     }
 
     [Fact]

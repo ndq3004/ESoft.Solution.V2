@@ -58,3 +58,16 @@ public sealed class OrderStatusHistoryConfiguration : IEntityTypeConfiguration<O
         builder.HasIndex(x => new { x.OrderId, x.OccurredAtUtc });
     }
 }
+
+public sealed class OrderSubmissionRecordConfiguration : IEntityTypeConfiguration<OrderSubmissionRecord>
+{
+    public void Configure(EntityTypeBuilder<OrderSubmissionRecord> builder)
+    {
+        builder.ToTable("OrderSubmissions");
+        builder.HasKey(x => new { x.CustomerId, x.IdempotencyKey });
+        builder.Property(x => x.IdempotencyKey).HasMaxLength(128);
+        builder.Property(x => x.RequestFingerprint).HasMaxLength(64).IsUnicode(false);
+        builder.Property(x => x.TotalAmount).HasPrecision(19, 4);
+        builder.HasIndex(x => x.OrderId).IsUnique();
+    }
+}

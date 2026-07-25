@@ -7,6 +7,7 @@ public sealed record CreateOrderCommand(
     Guid CustomerId,
     string ShipToAddress,
     IReadOnlyCollection<OrderLine> Lines,
+    string IdempotencyKey,
     Guid? ActorId = null,
     string ActorType = "Customer") : IRequest<CreateOrderResult>;
 

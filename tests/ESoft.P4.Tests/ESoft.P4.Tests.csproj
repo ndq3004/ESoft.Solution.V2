@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.2" />
+    <PackageReference Include="MassTransit.TestFramework" Version="8.4.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ESoft.Contracts\ESoft.Contracts.csproj" />
+    <ProjectReference Include="..\..\ESoft.Orders\ESoft.Orders.Application\ESoft.Orders.Application.csproj" />
+    <ProjectReference Include="..\..\ESoft.Orders\ESoft.Orders.Infrastructure\ESoft.Orders.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\ESoft.Inventory\ESoft.Inventory.Worker\ESoft.Inventory.Worker.csproj" />
+    <ProjectReference Include="..\..\ESoft.Payments\ESoft.Payments.Service\ESoft.Payments.Service.csproj" />
+    <ProjectReference Include="..\..\ESoft.Shippings\ESoft.Shippings.Worker\ESoft.Shippings.Worker.csproj" />
+  </ItemGroup>
+</Project>

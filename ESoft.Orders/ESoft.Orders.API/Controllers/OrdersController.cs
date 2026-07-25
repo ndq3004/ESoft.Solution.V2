@@ -22,6 +22,19 @@ public sealed class OrdersController(
         CreateOrderRequest request,
         CancellationToken cancellationToken)
     {
+        if (!Request.Headers.TryGetValue("Idempotency-Key", out var idempotencyValues) ||
+            string.IsNullOrWhiteSpace(idempotencyValues.ToString()))
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Idempotency-Key is required.",
+                Detail = "Supply a stable Idempotency-Key header when submitting an order.",
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+        var idempotencyKey = idempotencyValues.ToString().Trim();
+        if (idempotencyKey.Length > 128)
+            return BadRequest(new ProblemDetails { Title = "Idempotency-Key cannot exceed 128 characters." });
         if (currentPrincipal.CustomerId is not { } customerId) return Forbid();
         var authorizationResult = await authorization.AuthorizeAsync(
             User,
@@ -38,6 +51,7 @@ public sealed class OrdersController(
                 customerId,
                 request.ShipToAddress,
                 lines,
+                idempotencyKey,
                 currentPrincipal.InternalPrincipalId,
                 EsoftRoles.Customer),
             cancellationToken);

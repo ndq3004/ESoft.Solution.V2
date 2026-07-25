@@ -8,6 +8,7 @@ public sealed record CancelOrderCommand(Guid OrderId, string Reason) : IRequest;
 
 public sealed class CancelOrderCommandHandler(
     IOrderRepository orderRepository,
+    IOrderUnitOfWork unitOfWork,
     IOrderIntegrationEventPublisher integrationEventPublisher,
     ILogger<CancelOrderCommandHandler> logger) : IRequestHandler<CancelOrderCommand>
 {
@@ -18,7 +19,8 @@ public sealed class CancelOrderCommandHandler(
         order.Cancel();
         await orderRepository.UpdateAsync(order, cancellationToken);
 
-        logger.LogWarning("Order {OrderId} cancelled. Reason: {Reason}", request.OrderId, request.Reason);
         await integrationEventPublisher.PublishCancelledAsync(request.OrderId, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogWarning("Order {OrderId} cancelled. Reason: {Reason}", request.OrderId, request.Reason);
     }
 }

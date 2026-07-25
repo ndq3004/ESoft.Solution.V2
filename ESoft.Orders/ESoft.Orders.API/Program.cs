@@ -7,6 +7,7 @@ using ESoft.Orders.Infrastructure.Consumers;
 using ESoft.Orders.Infrastructure.Messaging;
 using ESoft.Orders.Infrastructure.Persistence;
 using ESoft.Orders.Infrastructure.Sagas;
+using ESoft.Orders.API;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,18 +24,39 @@ builder.Services.AddDbContext<OrdersDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Orders")
         ?? throw new InvalidOperationException("ConnectionStrings:Orders is required.")));
 builder.Services.AddScoped<IOrderRepository, EfOrderRepository>();
+builder.Services.AddScoped<IOrderSubmissionStore, EfOrderSubmissionStore>();
+builder.Services.AddScoped<IOrderUnitOfWork, EfOrderUnitOfWork>();
+builder.Services.AddOptions<OrderWorkflowOptions>()
+    .Bind(builder.Configuration.GetSection("OrderWorkflow"))
+    .Validate(options =>
+            options.InventoryTimeout >= TimeSpan.FromSeconds(10) &&
+            options.PaymentTimeout >= TimeSpan.FromSeconds(10) &&
+            options.ShippingTimeout >= TimeSpan.FromSeconds(10),
+        "Workflow timeouts must be at least 10 seconds.")
+    .Validate(options => options.MaximumRecoveryAttempts is >= 1 and <= 10,
+        "MaximumRecoveryAttempts must be between 1 and 10.")
+    .ValidateOnStart();
+builder.Services.AddScoped<IOrderWorkflowRecoveryService, OrderWorkflowRecoveryService>();
+builder.Services.AddHostedService<OrderWorkflowReconciliationWorker>();
 builder.Services.AddScoped<IOrderIntegrationEventPublisher, MassTransitOrderIntegrationEventPublisher>();
 
 builder.Services.AddMassTransit(config =>
 {
     config.AddConsumer<CancelOrderConsumer>();
     config.AddConsumer<SendOrderNotificationConsumer>();
+    config.AddDelayedMessageScheduler();
+    config.AddEntityFrameworkOutbox<OrdersDbContext>(outbox =>
+    {
+        outbox.UseSqlServer();
+        outbox.DuplicateDetectionWindow = TimeSpan.FromMinutes(30);
+        outbox.UseBusOutbox();
+    });
     config.AddSagaStateMachine<OrderStateMachine, OrderState>()
-        .RedisRepository(repository =>
+        .EntityFrameworkRepository(repository =>
         {
-            var redis = builder.Configuration.GetSection("Redis");
-            repository.DatabaseConfiguration(redis.GetValue("ConnectionString", "localhost:6379"));
-            repository.KeyPrefix = redis.GetValue("KeyPrefix", "esoft:orders:saga:");
+            repository.ConcurrencyMode = ConcurrencyMode.Optimistic;
+            repository.ExistingDbContext<OrdersDbContext>();
+            repository.UseSqlServer();
         });
 
     config.UsingRabbitMq((context, cfg) =>
@@ -46,8 +68,18 @@ builder.Services.AddMassTransit(config =>
             host.Password(rabbit.GetValue("Password", "guest")!);
         });
 
+        cfg.UseDelayedMessageScheduler();
+        cfg.UseMessageRetry(retry =>
+        {
+            retry.Ignore<ArgumentException>();
+            retry.Ignore<InvalidOperationException>();
+            retry.Ignore<KeyNotFoundException>();
+            retry.Incremental(3, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2));
+        });
         cfg.ConfigureEndpoints(context);
     });
+    config.AddConfigureEndpointsCallback((context, _, endpoint) =>
+        endpoint.UseEntityFrameworkOutbox<OrdersDbContext>(context));
 });
 
 var app = builder.Build();

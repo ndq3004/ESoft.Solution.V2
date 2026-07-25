@@ -1,5 +1,6 @@
 using ESoft.Inventory.Worker.Domain;
 using Microsoft.EntityFrameworkCore;
+using MassTransit;
 
 namespace ESoft.Inventory.Worker.Infrastructure;
 
@@ -9,5 +10,11 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<InventoryReservation> Reservations => Set<InventoryReservation>();
     public DbSet<InventoryReservationLine> ReservationLines => Set<InventoryReservationLine>();
     public DbSet<InventoryMovement> Movements => Set<InventoryMovement>();
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);
+        modelBuilder.AddInboxStateEntity();
+        modelBuilder.AddOutboxMessageEntity();
+        modelBuilder.AddOutboxStateEntity();
+    }
 }

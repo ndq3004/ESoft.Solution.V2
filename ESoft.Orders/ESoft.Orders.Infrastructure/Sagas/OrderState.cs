@@ -23,4 +23,14 @@ public sealed class OrderState : SagaStateMachineInstance, ISagaVersion
     public Guid? ShipmentId { get; set; }
 
     public string? FailureReason { get; set; }
+
+    public DateTimeOffset StepStartedAtUtc { get; set; }
+
+    public DateTimeOffset StepDeadlineUtc { get; set; }
+
+    public Guid LastCommandMessageId { get; set; }
+
+    public int RecoveryAttempts { get; set; }
+
+    public DateTimeOffset? LastRecoveryAtUtc { get; set; }
 }

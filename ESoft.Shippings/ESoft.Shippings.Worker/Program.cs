@@ -15,6 +15,13 @@ builder.Services.AddScoped<IShipmentRepository, EfShipmentRepository>();
 builder.Services.AddMassTransit(config =>
 {
     config.AddConsumer<ShipOrderConsumer>();
+    config.AddEntityFrameworkOutbox<ShippingDbContext>(outbox =>
+    {
+        outbox.UseSqlServer();
+        outbox.DuplicateDetectionWindow = TimeSpan.FromMinutes(30);
+    });
+    config.AddConfigureEndpointsCallback((context, _, endpoint) =>
+        endpoint.UseEntityFrameworkOutbox<ShippingDbContext>(context));
 
     config.UsingRabbitMq((context, cfg) =>
     {
@@ -25,6 +32,13 @@ builder.Services.AddMassTransit(config =>
             host.Password(rabbit.GetValue("Password", "guest")!);
         });
 
+        cfg.UseMessageRetry(retry =>
+        {
+            retry.Ignore<ArgumentException>();
+            retry.Ignore<InvalidOperationException>();
+            retry.Ignore<KeyNotFoundException>();
+            retry.Incremental(3, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2));
+        });
         cfg.ConfigureEndpoints(context);
     });
 });
