@@ -1,9 +1,12 @@
 using ESoft.SignalR.API.Contracts.V1;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Esoft.Core.Security;
 
 namespace ESoft.SignalR.API.Controllers
 {
     [ApiController]
+    [Authorize(Policy = EsoftPolicies.UploadsManage)]
     [Route("api/v1/uploads")]
     public class UploadController : ControllerBase
     {

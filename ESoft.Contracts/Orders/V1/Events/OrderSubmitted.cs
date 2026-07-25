@@ -11,4 +11,5 @@ public sealed record OrderSubmitted(
     string ShipToAddress,
     IReadOnlyCollection<OrderLine> Lines,
     decimal TotalAmount,
-    string Currency = "USD");
+    string Currency = "USD",
+    MessageActor? Actor = null);

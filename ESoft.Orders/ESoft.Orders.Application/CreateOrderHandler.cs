@@ -14,7 +14,8 @@ public sealed class CreateOrderHandler(
         var order = Order.Submit(request.CustomerId, request.ShipToAddress, request.Lines);
         await orderRepository.AddAsync(order, cancellationToken);
 
-        await integrationEventPublisher.PublishSubmittedAsync(order, cancellationToken);
+        await integrationEventPublisher.PublishSubmittedAsync(
+            order, request.ActorId, request.ActorType, cancellationToken);
 
         logger.LogInformation("Order {OrderId} submitted and saga started.", order.Id);
         return new CreateOrderResult(order.Id, order.TotalAmount);

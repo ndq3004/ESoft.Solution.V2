@@ -2,6 +2,8 @@ using ESoft.Promotions.API.Contracts.V1;
 using ESoft.Promotions.Application;
 using ESoft.Promotions.Domain;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Esoft.Core.Security;
 
 namespace ESoft.Promotions.API.Controllers;
 
@@ -9,6 +11,7 @@ namespace ESoft.Promotions.API.Controllers;
 [Route("api/v1/promotions")]
 public sealed class PromotionsController(PromotionService service) : ControllerBase
 {
+    [Authorize(Policy = EsoftPolicies.PromotionsManage)]
     [HttpPost]
     public async Task<ActionResult<PromotionResponse>> Create(
         CreatePromotionRequest request,
@@ -24,6 +27,7 @@ public sealed class PromotionsController(PromotionService service) : ControllerB
         return Created($"/api/v1/promotions/{promotion.Code}", ToResponse(promotion));
     }
 
+    [AllowAnonymous]
     [HttpPost("evaluate")]
     public async Task<ActionResult<PromotionEvaluationResponse>> Evaluate(
         EvaluatePromotionRequest request,

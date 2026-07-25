@@ -1,7 +1,9 @@
 using Esoft.Core.Api;
+using Esoft.Core.Security;
 using ESoft.Identity.Application;
 using ESoft.Identity.Domain;
 using ESoft.Identity.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
@@ -9,16 +11,23 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
 builder.Services.AddEsoftApiFoundation();
-builder.Services.AddSingleton<IUserAccountRepository, InMemoryUserAccountRepository>();
-builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
-builder.Services.AddScoped<IdentityService>();
+builder.Services.AddEsoftSecurity(builder.Configuration);
+builder.Services.AddDbContext<IdentityDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("Identity")
+        ?? "Server=(localdb)\\mssqllocaldb;Database=ESoftIdentity;Trusted_Connection=True;TrustServerCertificate=True"));
+builder.Services.AddScoped<IExternalIdentityRepository, EfExternalIdentityRepository>();
+builder.Services.AddScoped<IdentityMappingService>();
 
 var app = builder.Build();
 app.UseEsoftApiFoundation();
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 app.Run();

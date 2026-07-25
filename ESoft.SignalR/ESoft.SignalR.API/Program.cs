@@ -1,4 +1,5 @@
 using Esoft.Core.Api;
+using Esoft.Core.Security;
 using ESoft.SignalR.API;
 using Microsoft.AspNetCore.Builder;
 
@@ -11,6 +12,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
 builder.Services.AddEsoftApiFoundation();
+builder.Services.AddEsoftSecurity(builder.Configuration);
 
 builder.Services.AddSignalR(options =>
 {
@@ -27,17 +29,21 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(opts 
 var app = builder.Build();
 app.UseEsoftApiFoundation();
 
-app.UseStaticFiles();
+if (app.Environment.IsDevelopment()) app.UseStaticFiles();
 
 // Keep OpenAPI available for service discovery and the monitoring application.
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseHttpsRedirection();
 
 app.UseWebSockets();
 
 app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHub<ChatHub>("/chatHub");
@@ -55,6 +61,6 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.MapControllers();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

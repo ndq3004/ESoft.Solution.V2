@@ -2,6 +2,7 @@
 
 namespace ESoft.SignalR.API
 {
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class ChatHub : Hub
     {
         public async Task SendMessage(string user, string message)
@@ -30,4 +31,3 @@ namespace ESoft.SignalR.API
         }
     }
 }
-    

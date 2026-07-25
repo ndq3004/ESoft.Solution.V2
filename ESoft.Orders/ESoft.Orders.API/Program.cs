@@ -1,4 +1,5 @@
 using Esoft.Core.Api;
+using Esoft.Core.Security;
 using ESoft.Orders.Application;
 using ESoft.Orders.Domain;
 using ESoft.Orders.Infrastructure;
@@ -16,6 +17,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
 builder.Services.AddEsoftApiFoundation();
+builder.Services.AddEsoftSecurity(builder.Configuration);
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<CreateOrderCommand>());
 builder.Services.AddDbContext<OrdersDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Orders")
@@ -51,11 +53,15 @@ builder.Services.AddMassTransit(config =>
 var app = builder.Build();
 app.UseEsoftApiFoundation();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 app.Run();

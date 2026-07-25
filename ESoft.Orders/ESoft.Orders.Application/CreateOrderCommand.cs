@@ -6,6 +6,8 @@ namespace ESoft.Orders.Application;
 public sealed record CreateOrderCommand(
     Guid CustomerId,
     string ShipToAddress,
-    IReadOnlyCollection<OrderLine> Lines) : IRequest<CreateOrderResult>;
+    IReadOnlyCollection<OrderLine> Lines,
+    Guid? ActorId = null,
+    string ActorType = "Customer") : IRequest<CreateOrderResult>;
 
 public sealed record CreateOrderResult(Guid OrderId, decimal TotalAmount);

@@ -2,6 +2,8 @@ using ESoft.Search.API.Contracts.V1;
 using ESoft.Search.Application;
 using ESoft.Search.Domain;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Esoft.Core.Security;
 
 namespace ESoft.Search.API.Controllers;
 
@@ -9,6 +11,7 @@ namespace ESoft.Search.API.Controllers;
 [Route("api/v1/search/products")]
 public sealed class SearchController(ProductSearchService service) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<ProductSearchResponse>> Search(
         [FromQuery] ProductSearchRequest request,
@@ -27,6 +30,7 @@ public sealed class SearchController(ProductSearchService service) : ControllerB
         return Ok(new ProductSearchResponse(items, items.Length));
     }
 
+    [Authorize(Policy = EsoftPolicies.CatalogManage)]
     [HttpPut("{productId:guid}")]
     public async Task<IActionResult> Index(
         Guid productId,

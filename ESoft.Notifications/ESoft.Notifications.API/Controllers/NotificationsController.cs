@@ -2,6 +2,8 @@ using ESoft.Notifications.API.Contracts.V1;
 using ESoft.Notifications.Application;
 using ESoft.Notifications.Domain;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Esoft.Core.Security;
 
 namespace ESoft.Notifications.API.Controllers;
 
@@ -9,6 +11,7 @@ namespace ESoft.Notifications.API.Controllers;
 [Route("api/v1/notifications")]
 public sealed class NotificationsController(NotificationService service) : ControllerBase
 {
+    [Authorize(Policy = EsoftPolicies.NotificationsManage)]
     [HttpPost]
     public async Task<ActionResult<NotificationResponse>> Send(
         SendNotificationRequest request,
@@ -21,6 +24,7 @@ public sealed class NotificationsController(NotificationService service) : Contr
         return AcceptedAtAction(nameof(Get), new { id = notification.Id }, ToResponse(notification));
     }
 
+    [Authorize(Policy = EsoftPolicies.NotificationsRead)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<NotificationResponse>> Get(Guid id, CancellationToken cancellationToken)
     {

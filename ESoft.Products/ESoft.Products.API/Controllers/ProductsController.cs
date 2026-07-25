@@ -2,6 +2,7 @@ using ESoft.Products.API.Contracts.V1;
 using ESoft.Products.Application;
 using ESoft.Products.Domain;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ESoft.Products.API.Controllers;
 
@@ -9,6 +10,7 @@ namespace ESoft.Products.API.Controllers;
 [Route("api/v1/products")]
 public sealed class ProductsController(ProductCatalogService service) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<ProductCollectionResponse>> List(CancellationToken cancellationToken)
     {
@@ -16,6 +18,7 @@ public sealed class ProductsController(ProductCatalogService service) : Controll
         return Ok(new ProductCollectionResponse(items, items.Length));
     }
 
+    [AllowAnonymous]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ProductResponse>> Get(Guid id, CancellationToken cancellationToken)
     {

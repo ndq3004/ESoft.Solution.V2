@@ -9,7 +9,11 @@ namespace ESoft.Orders.Infrastructure.Messaging;
 public sealed class MassTransitOrderIntegrationEventPublisher(IPublishEndpoint publishEndpoint)
     : IOrderIntegrationEventPublisher
 {
-    public Task PublishSubmittedAsync(Order order, CancellationToken cancellationToken)
+    public Task PublishSubmittedAsync(
+        Order order,
+        Guid? actorId,
+        string actorType,
+        CancellationToken cancellationToken)
     {
         var message = new OrderSubmitted(
             Guid.NewGuid(),
@@ -29,7 +33,10 @@ public sealed class MassTransitOrderIntegrationEventPublisher(IPublishEndpoint p
                 line.Discount,
                 line.Tax)).ToArray(),
             order.TotalAmount,
-            order.Currency);
+            order.Currency,
+            actorId is { } trustedActorId
+                ? new MessageActor(trustedActorId, actorType, order.CustomerId)
+                : null);
 
         return publishEndpoint.Publish(message, cancellationToken);
     }

@@ -1,6 +1,7 @@
 namespace ESoft.Identity.API.Contracts.V1;
 
 public sealed record AccountResponse(
-    Guid Id,
-    string Email,
-    string DisplayName);
+    Guid InternalPrincipalId,
+    Guid? CustomerId,
+    string? Email,
+    string? DisplayName);

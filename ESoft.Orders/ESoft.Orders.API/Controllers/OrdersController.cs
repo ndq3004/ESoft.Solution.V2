@@ -3,35 +3,52 @@ using ESoft.Orders.API.Contracts.V1;
 using ESoft.Orders.Domain;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Esoft.Core.Security;
 
 namespace ESoft.Orders.API.Controllers;
 
 [ApiController]
 [Route("api/v1/orders")]
-public sealed class OrdersController(IMediator mediator) : ControllerBase
+public sealed class OrdersController(
+    IMediator mediator,
+    ICurrentPrincipal currentPrincipal,
+    IAuthorizationService authorization) : ControllerBase
 {
+    [Authorize(Policy = EsoftPolicies.OrdersCreate)]
     [HttpPost]
     public async Task<ActionResult<CreateOrderResponse>> CreateOrder(
         CreateOrderRequest request,
         CancellationToken cancellationToken)
     {
+        if (currentPrincipal.CustomerId is not { } customerId) return Forbid();
+        if (request.CustomerId != Guid.Empty && request.CustomerId != customerId) return Forbid();
         var lines = request.Lines
             .Select(line => new OrderLine(
                 line.ProductId, line.Quantity, line.UnitPrice, line.VariantId,
                 line.Sku, line.DisplayName, line.Currency, line.Discount, line.Tax))
             .ToArray();
         var result = await mediator.Send(
-            new CreateOrderCommand(request.CustomerId, request.ShipToAddress, lines),
+            new CreateOrderCommand(
+                customerId,
+                request.ShipToAddress,
+                lines,
+                currentPrincipal.InternalPrincipalId,
+                EsoftRoles.Customer),
             cancellationToken);
         var response = new CreateOrderResponse(result.OrderId, result.TotalAmount, "Submitted");
         return AcceptedAtAction(nameof(GetOrder), new { orderId = result.OrderId }, response);
     }
 
+    [Authorize]
     [HttpGet("{orderId:guid}")]
     public async Task<ActionResult<OrderProcessingResponse>> GetOrder(Guid orderId, CancellationToken cancellationToken)
     {
         var order = await mediator.Send(new GetOrderQuery(orderId), cancellationToken);
         if (order is null) return NotFound();
+        var authorizationResult = await authorization.AuthorizeAsync(
+            User, new CustomerResource(order.CustomerId), EsoftPolicies.OrdersRead);
+        if (!authorizationResult.Succeeded) return Forbid();
         var lines = order.Lines.Select(line => new OrderLineSnapshotResponse(
             line.ProductId, line.VariantId, line.Sku, line.DisplayName, line.Quantity,
             line.UnitPrice, line.Discount, line.Tax, line.LineTotal, line.Currency)).ToArray();

@@ -1,5 +1,6 @@
 using Esoft.Core;
 using Esoft.Core.Api;
+using Esoft.Core.Security;
 using ESoft.CRM.API;
 using ESoft.CRM.Application.Handlers;
 using ESoft.CRM.Domain.Interfaces.CRM;
@@ -74,19 +75,23 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
 builder.Services.AddEsoftApiFoundation();
+builder.Services.AddEsoftSecurity(builder.Configuration);
 
 var app = builder.Build();
 app.UseEsoftApiFoundation();
 
 // Keep OpenAPI available for service discovery and the monitoring application.
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseHttpsRedirection();
-
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

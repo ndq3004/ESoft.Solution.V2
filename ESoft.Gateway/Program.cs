@@ -1,7 +1,9 @@
 using Esoft.Core.Api;
+using Esoft.Core.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEsoftApiFoundation();
+builder.Services.AddEsoftSecurity(builder.Configuration);
 builder.Services.AddHealthChecks();
 builder.Services.AddCors(options => options.AddPolicy("WebClient", policy => policy
     .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? ["http://localhost:5173"])
@@ -11,7 +13,9 @@ builder.Services.AddReverseProxy().LoadFromConfig(builder.Configuration.GetSecti
 var app = builder.Build();
 app.UseEsoftApiFoundation();
 app.UseCors("WebClient");
-app.MapHealthChecks("/health");
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapReverseProxy();
 app.Run();
 
