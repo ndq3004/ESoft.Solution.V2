@@ -1,0 +1,49 @@
+name: build-test-security
+
+on:
+  pull_request:
+  push:
+    branches: [main, p1, p2, p3, p4, p5, p6]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+      - name: Restore
+        run: dotnet restore ESoft.Solution.sln
+      - name: Build
+        run: dotnet build ESoft.Solution.sln --configuration Release --no-restore
+      - name: Unit, integration, and contract tests
+        run: dotnet test ESoft.Solution.sln --configuration Release --no-build --logger trx --results-directory artifacts/test-results
+      - name: Dependency audit
+        run: dotnet list ESoft.Solution.sln package --vulnerable --include-transitive
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: artifacts/test-results
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore smoke-test project
+        run: dotnet restore tests/ESoft.P1.Tests/ESoft.P1.Tests.csproj
+      - name: Gateway and API smoke tests
+        run: dotnet test tests/ESoft.P1.Tests/ESoft.P1.Tests.csproj --configuration Release --filter "FullyQualifiedName~ProductsApiTests"

@@ -12,12 +12,14 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddEsoftStructuredLogging();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddHealthChecks();
-builder.Services.AddEsoftApiFoundation();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<OrdersDbContext>("orders-db", tags: ["ready"]);
+builder.Services.AddEsoftApiFoundation(builder.Configuration);
 builder.Services.AddEsoftSecurity(builder.Configuration);
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<CreateOrderCommand>());
 builder.Services.AddDbContext<OrdersDbContext>(options =>
@@ -102,5 +104,5 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapEsoftOperationalEndpoints();
 app.Run();

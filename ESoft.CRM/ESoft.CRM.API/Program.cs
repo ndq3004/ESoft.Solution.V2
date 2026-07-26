@@ -17,12 +17,12 @@ using ESoft.CRM.Application.Behaviors;
 using MediatR;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddEsoftStructuredLogging();
 
 // Add services to the container.
 builder.Services.AddControllers();
 
 //Common
-builder.Logging.ConfigureExtentionsService();
 builder.Services.ConfigurePerService();
 
 //builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
@@ -73,8 +73,9 @@ builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavi
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddHealthChecks();
-builder.Services.AddEsoftApiFoundation();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<WriteDbContext>("crm-db", tags: ["ready"]);
+builder.Services.AddEsoftApiFoundation(builder.Configuration);
 builder.Services.AddEsoftSecurity(builder.Configuration);
 
 var app = builder.Build();
@@ -92,6 +93,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapEsoftOperationalEndpoints();
 
 app.Run();

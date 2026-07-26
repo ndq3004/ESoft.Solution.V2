@@ -4,6 +4,7 @@ using ESoft.SignalR.API;
 using Microsoft.AspNetCore.Builder;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddEsoftStructuredLogging();
 // Add services to the container.
 
 builder.Services.AddControllersWithViews();
@@ -11,7 +12,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
-builder.Services.AddEsoftApiFoundation();
+builder.Services.AddEsoftApiFoundation(builder.Configuration);
 builder.Services.AddEsoftSecurity(builder.Configuration);
 
 builder.Services.AddSignalR(options =>
@@ -61,6 +62,6 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.MapControllers();
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapEsoftOperationalEndpoints();
 
 app.Run();

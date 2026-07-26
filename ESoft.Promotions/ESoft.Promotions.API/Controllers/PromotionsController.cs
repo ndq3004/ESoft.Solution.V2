@@ -4,12 +4,15 @@ using ESoft.Promotions.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Esoft.Core.Security;
+using Esoft.Core.Api;
 
 namespace ESoft.Promotions.API.Controllers;
 
 [ApiController]
 [Route("api/v1/promotions")]
-public sealed class PromotionsController(PromotionService service) : ControllerBase
+public sealed class PromotionsController(
+    PromotionService service,
+    IAuditEventWriter audit) : ControllerBase
 {
     [Authorize(Policy = EsoftPolicies.PromotionsManage)]
     [HttpPost]
@@ -25,6 +28,18 @@ public sealed class PromotionsController(PromotionService service) : ControllerB
             request.Currency,
             request.StartsAt,
             request.EndsAt), cancellationToken);
+        audit.Write(new AuditEvent(
+            "promotion.created",
+            "Promotion",
+            promotion.Id.ToString(),
+            "Succeeded",
+            DateTimeOffset.UtcNow,
+            Details: new Dictionary<string, object?>
+            {
+                ["Code"] = promotion.Code,
+                ["DiscountType"] = promotion.DiscountType.ToString(),
+                ["Currency"] = promotion.Currency
+            }));
         return Created($"/api/v1/promotions/{promotion.Code}", ToResponse(promotion));
     }
 

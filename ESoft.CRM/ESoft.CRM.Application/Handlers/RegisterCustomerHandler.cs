@@ -1,7 +1,6 @@
 ﻿using ESoft.CRM.Domain.Entities;
 using MediatR;
 using ESoft.CRM.Application.Commands;
-using ESoft.CRM.Application.Mappers;
 using ESoft.CRM.Domain.Interfaces.CRM;
 using ESoft.CRM.Application.Events;
 using ESoft.CRM.Domain.Interfaces.IRepository;
@@ -33,12 +32,12 @@ namespace ESoft.CRM.Application.Handlers
         public async Task<Customer> Handle(RegisterCustomerCommand request, CancellationToken cancellationToken)
         {
             _log.LogInformation($"Command received: {nameof(RegisterCustomerCommand)} | ObjectName: {request.Name}");
-            var crmCustomer = CRMMapper.Mapper.Map<Customer>(request);
-
-            if (crmCustomer is null) 
+            var crmCustomer = new Customer
             {
-                throw new ApplicationException("Error when create crm customer");   
-            }
+                Name = request.Name,
+                Email = request.Email,
+                Address = request.Address
+            };
 
             #region Register with external system
 

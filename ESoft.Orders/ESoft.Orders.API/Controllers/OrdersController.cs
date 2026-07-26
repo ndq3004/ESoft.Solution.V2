@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Esoft.Core.Security;
 using ESoft.Authorization.Abstractions;
+using Esoft.Core.Api;
 
 namespace ESoft.Orders.API.Controllers;
 
@@ -14,7 +15,8 @@ namespace ESoft.Orders.API.Controllers;
 public sealed class OrdersController(
     IMediator mediator,
     ICurrentPrincipal currentPrincipal,
-    IAuthorizationService authorization) : ControllerBase
+    IAuthorizationService authorization,
+    IAuditEventWriter audit) : ControllerBase
 {
     [Authorize]
     [HttpPost]
@@ -55,6 +57,18 @@ public sealed class OrdersController(
                 EsoftRoles.Customer),
             cancellationToken);
         var response = new CreateOrderResponse(result.OrderId, result.TotalAmount, "Submitted");
+        audit.Write(new AuditEvent(
+            "order.submitted",
+            "Order",
+            result.OrderId.ToString(),
+            "Succeeded",
+            DateTimeOffset.UtcNow,
+            Details: new Dictionary<string, object?>
+            {
+                ["CustomerId"] = customerId,
+                ["TotalAmount"] = result.TotalAmount,
+                ["LineCount"] = lines.Length
+            }));
         return AcceptedAtAction(nameof(GetOrder), new { orderId = result.OrderId }, response);
     }
 

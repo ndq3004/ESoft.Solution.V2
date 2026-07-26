@@ -20,9 +20,6 @@ namespace ESoft.CRM.API
             //Config mediatr
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(RegisterCustomerHandler).GetTypeInfo().Assembly));
 
-            //Configure AutoMapper
-            services.AddAutoMapper(typeof(Program));
-
         }
     }
 }
