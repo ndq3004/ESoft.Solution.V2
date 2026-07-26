@@ -178,7 +178,8 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                             ProductId = new Guid("6e19c91b-b5d6-4940-a3b9-a3bd25d370c1"),
                             ReservedQuantity = 0,
                             Sku = "AIR-KNIT-001",
-                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VariantId = new Guid("16b7cb66-7c82-4e0d-aeb4-a1b26a968901")
                         },
                         new
                         {
@@ -188,7 +189,8 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                             ProductId = new Guid("f3941d9f-6d1a-424b-b587-d5f7271cc1ba"),
                             ReservedQuantity = 0,
                             Sku = "CITY-PACK-001",
-                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VariantId = new Guid("b78f45ef-9eb6-4af2-a49f-01d3b3ae746d")
                         },
                         new
                         {
@@ -198,7 +200,8 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                             ProductId = new Guid("11e7b71e-4b7b-4ce4-b678-9ddf38f3d03f"),
                             ReservedQuantity = 0,
                             Sku = "STUDIO-001",
-                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VariantId = new Guid("f9181b74-8680-4b5e-bac9-dc0918625f4f")
                         },
                         new
                         {
@@ -208,7 +211,8 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                             ProductId = new Guid("fd916f11-f522-4bb0-a7dd-4cc540c077ba"),
                             ReservedQuantity = 0,
                             Sku = "TRAIL-001",
-                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VariantId = new Guid("47726f94-65ec-41c2-9e27-d57a59b65d42")
                         },
                         new
                         {
@@ -218,7 +222,8 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                             ProductId = new Guid("e541494f-109f-48a6-9fa3-e0fe03631f1d"),
                             ReservedQuantity = 0,
                             Sku = "LAMP-001",
-                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VariantId = new Guid("8d8e1d9a-8e3d-4c91-bc76-7a5711a7f81f")
                         },
                         new
                         {
@@ -228,7 +233,8 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                             ProductId = new Guid("1741d2e2-bd14-48c8-9ca2-a61a84a050d5"),
                             ReservedQuantity = 0,
                             Sku = "WATCH-001",
-                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                            UpdatedAtUtc = new DateTimeOffset(new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            VariantId = new Guid("aadcae5e-7dc7-4827-a7ed-0bb47a67a134")
                         });
                 });
 

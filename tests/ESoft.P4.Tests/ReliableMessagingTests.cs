@@ -6,7 +6,6 @@ using ESoft.Orders.Infrastructure.Persistence;
 using ESoft.Payments.Service.Infrastructure;
 using ESoft.Shippings.Worker.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using DomainOrderLine = ESoft.Orders.Domain.OrderLine;
 
 namespace ESoft.P4.Tests;
 
@@ -30,18 +29,19 @@ public sealed class ReliableMessagingTests
     {
         var customerId = Guid.NewGuid();
         var productId = Guid.NewGuid();
+        var firstVariantId = Guid.NewGuid();
         var first = OrderSubmissionFingerprint.Create(
             customerId,
             "Address",
-            [new DomainOrderLine(productId, 1, 10m, sku: "SKU-1", displayName: "Product")]);
+            [new RequestedOrderLine(productId, firstVariantId, 1)]);
         var equivalent = OrderSubmissionFingerprint.Create(
             customerId,
             "Address",
-            [new DomainOrderLine(productId, 1, 10m, sku: "SKU-1", displayName: "Product")]);
+            [new RequestedOrderLine(productId, firstVariantId, 1)]);
         var changed = OrderSubmissionFingerprint.Create(
             customerId,
             "Address",
-            [new DomainOrderLine(productId, 2, 10m, sku: "SKU-1", displayName: "Product")]);
+            [new RequestedOrderLine(productId, firstVariantId, 2)]);
 
         Assert.Equal(first, equivalent);
         Assert.NotEqual(first, changed);

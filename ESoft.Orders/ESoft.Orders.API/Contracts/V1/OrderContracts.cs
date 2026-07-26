@@ -47,4 +47,6 @@ public sealed record OrderLineSnapshotResponse(
     decimal Discount,
     decimal Tax,
     decimal LineTotal,
-    string Currency);
+    string Currency,
+    Guid? PriceVersion = null,
+    DateTimeOffset? PriceCalculatedAtUtc = null);

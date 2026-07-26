@@ -39,6 +39,7 @@ public sealed class OrderLineConfiguration : IEntityTypeConfiguration<OrderLine>
         builder.Property(x => x.UnitPrice).HasPrecision(19, 4);
         builder.Property(x => x.Discount).HasPrecision(19, 4);
         builder.Property(x => x.Tax).HasPrecision(19, 4);
+        builder.HasIndex(x => x.PriceVersion);
         builder.Ignore(x => x.LineTotal);
         builder.ToTable(t =>
         {

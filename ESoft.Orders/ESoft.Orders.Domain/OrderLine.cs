@@ -6,7 +6,8 @@ public sealed class OrderLine
 
     public OrderLine(Guid productId, int quantity, decimal unitPrice, Guid? variantId = null,
         string? sku = null, string? displayName = null, string currency = "USD",
-        decimal discount = 0, decimal tax = 0)
+        decimal discount = 0, decimal tax = 0, Guid? priceVersion = null,
+        DateTimeOffset? priceCalculatedAtUtc = null)
     {
         Id = Guid.NewGuid();
         ProductId = productId;
@@ -18,6 +19,8 @@ public sealed class OrderLine
         Currency = currency.ToUpperInvariant();
         Discount = discount;
         Tax = tax;
+        PriceVersion = priceVersion;
+        PriceCalculatedAtUtc = priceCalculatedAtUtc ?? DateTimeOffset.UtcNow;
     }
 
     public Guid Id { get; private set; }
@@ -30,5 +33,7 @@ public sealed class OrderLine
     public string Currency { get; private set; } = null!;
     public decimal Discount { get; private set; }
     public decimal Tax { get; private set; }
+    public Guid? PriceVersion { get; private set; }
+    public DateTimeOffset PriceCalculatedAtUtc { get; private set; }
     public decimal LineTotal => Quantity * UnitPrice - Discount + Tax;
 }

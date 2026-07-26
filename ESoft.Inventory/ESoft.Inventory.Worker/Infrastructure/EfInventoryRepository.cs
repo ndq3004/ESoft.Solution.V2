@@ -13,10 +13,13 @@ public sealed class EfInventoryRepository(InventoryDbContext db) : IInventoryRep
         if (existing is not null) { await transaction.CommitAsync(cancellationToken); return; }
         foreach (var line in lines)
         {
-            var stock = line.VariantId is not null
-                ? await db.StockItems.SingleOrDefaultAsync(x => x.VariantId == line.VariantId, cancellationToken)
-                : await db.StockItems.SingleOrDefaultAsync(x => x.ProductId == line.ProductId, cancellationToken);
+            var stock = await db.StockItems.SingleOrDefaultAsync(
+                x => x.VariantId == line.VariantId,
+                cancellationToken);
             if (stock is null) throw new KeyNotFoundException($"No stock item exists for SKU '{line.Sku}'.");
+            if (stock.ProductId != line.ProductId || !StringComparer.Ordinal.Equals(stock.Sku, line.Sku))
+                throw new InvalidOperationException(
+                    $"Product, variant and SKU do not identify the same stock item for SKU '{line.Sku}'.");
             stock.Reserve(line.Quantity);
             db.Movements.Add(InventoryMovement.Create(stock.Id, orderId, InventoryMovementType.Reserved, line.Quantity));
         }
@@ -32,9 +35,11 @@ public sealed class EfInventoryRepository(InventoryDbContext db) : IInventoryRep
         if (reservation is null || reservation.Status == InventoryReservationStatus.Released) { await transaction.CommitAsync(cancellationToken); return; }
         foreach (var line in reservation.Lines)
         {
-            var stock = line.VariantId is not null
-                ? await db.StockItems.SingleAsync(x => x.VariantId == line.VariantId, cancellationToken)
-                : await db.StockItems.SingleAsync(x => x.ProductId == line.ProductId, cancellationToken);
+            var stock = await db.StockItems.SingleAsync(
+                x => x.VariantId == line.VariantId &&
+                     x.ProductId == line.ProductId &&
+                     x.Sku == line.Sku,
+                cancellationToken);
             stock.Release(line.Quantity);
             db.Movements.Add(InventoryMovement.Create(stock.Id, orderId, InventoryMovementType.Released, line.Quantity));
         }

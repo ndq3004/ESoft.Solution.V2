@@ -12,6 +12,13 @@ builder.Services.AddHealthChecks();
 builder.Services.AddEsoftApiFoundation();
 builder.Services.AddEsoftSecurity(builder.Configuration);
 builder.Services.AddSingleton<ICartRepository, InMemoryCartRepository>();
+builder.Services.AddHttpClient<ICartProductQuoteProvider, HttpCartProductQuoteProvider>(client =>
+{
+    client.BaseAddress = new Uri(
+        builder.Configuration["Services:Products"]
+        ?? throw new InvalidOperationException("Services:Products is required."));
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddScoped<CartService>();
 
 var app = builder.Build();

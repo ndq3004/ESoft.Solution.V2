@@ -39,6 +39,13 @@ builder.Services.AddOptions<OrderWorkflowOptions>()
 builder.Services.AddScoped<IOrderWorkflowRecoveryService, OrderWorkflowRecoveryService>();
 builder.Services.AddHostedService<OrderWorkflowReconciliationWorker>();
 builder.Services.AddScoped<IOrderIntegrationEventPublisher, MassTransitOrderIntegrationEventPublisher>();
+builder.Services.AddHttpClient<IProductQuoteProvider, HttpProductQuoteProvider>(client =>
+{
+    client.BaseAddress = new Uri(
+        builder.Configuration["Services:Products"]
+        ?? throw new InvalidOperationException("Services:Products is required."));
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 
 builder.Services.AddMassTransit(config =>
 {

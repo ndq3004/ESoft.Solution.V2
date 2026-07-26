@@ -8,6 +8,7 @@ public sealed class CreateOrderHandler(
     IOrderRepository orderRepository,
     IOrderSubmissionStore submissionStore,
     IOrderUnitOfWork unitOfWork,
+    IProductQuoteProvider productQuoteProvider,
     IOrderIntegrationEventPublisher integrationEventPublisher,
     ILogger<CreateOrderHandler> logger) : IRequestHandler<CreateOrderCommand, CreateOrderResult>
 {
@@ -29,7 +30,29 @@ public sealed class CreateOrderHandler(
             return new CreateOrderResult(existing.OrderId, existing.TotalAmount);
         }
 
-        var order = Order.Submit(request.CustomerId, request.ShipToAddress, request.Lines);
+        var calculationTimeUtc = DateTimeOffset.UtcNow;
+        var lines = new List<OrderLine>(request.Lines.Count);
+        foreach (var requestedLine in request.Lines)
+        {
+            if (requestedLine.Quantity <= 0)
+                throw new ArgumentOutOfRangeException(nameof(request.Lines), "Quantity must be positive.");
+            var quote = await productQuoteProvider.GetAsync(
+                requestedLine.ProductId,
+                requestedLine.VariantId,
+                calculationTimeUtc,
+                cancellationToken);
+            lines.Add(new OrderLine(
+                quote.ProductId,
+                requestedLine.Quantity,
+                quote.UnitPrice.Amount,
+                quote.VariantId,
+                quote.Sku,
+                quote.DisplayName,
+                quote.UnitPrice.Currency.Code,
+                priceVersion: quote.PriceVersion,
+                priceCalculatedAtUtc: quote.CalculatedAtUtc));
+        }
+        var order = Order.Submit(request.CustomerId, request.ShipToAddress, lines);
         await orderRepository.AddAsync(order, cancellationToken);
         await submissionStore.AddAsync(
             new OrderSubmission(

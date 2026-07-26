@@ -42,9 +42,8 @@ public sealed class OrdersController(
             EsoftPolicies.OrdersCreate);
         if (!authorizationResult.Succeeded) return Forbid();
         var lines = request.Lines
-            .Select(line => new OrderLine(
-                line.ProductId, line.Quantity, line.UnitPrice, line.VariantId,
-                line.Sku, line.DisplayName, line.Currency, line.Discount, line.Tax))
+            .Select(line => new RequestedOrderLine(
+                line.ProductId, line.VariantId, line.Quantity))
             .ToArray();
         var result = await mediator.Send(
             new CreateOrderCommand(
@@ -72,7 +71,8 @@ public sealed class OrdersController(
         if (!authorizationResult.Succeeded) return Forbid();
         var lines = order.Lines.Select(line => new OrderLineSnapshotResponse(
             line.ProductId, line.VariantId, line.Sku, line.DisplayName, line.Quantity,
-            line.UnitPrice, line.Discount, line.Tax, line.LineTotal, line.Currency)).ToArray();
+            line.UnitPrice, line.Discount, line.Tax, line.LineTotal, line.Currency,
+            line.PriceVersion, line.PriceCalculatedAtUtc)).ToArray();
         return Ok(new OrderProcessingResponse(
             order.Id, order.Status.ToString(), "Order snapshot loaded from Orders storage.",
             order.CustomerId, order.ShipToAddress, lines, order.Subtotal, order.DiscountTotal,

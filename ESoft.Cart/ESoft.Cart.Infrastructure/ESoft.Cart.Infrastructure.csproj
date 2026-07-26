@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\ESoft.Commerce.Primitives\ESoft.Commerce.Primitives.csproj" />
     <ProjectReference Include="..\ESoft.Cart.Application\ESoft.Cart.Application.csproj" />
     <ProjectReference Include="..\ESoft.Cart.Domain\ESoft.Cart.Domain.csproj" />
   </ItemGroup>

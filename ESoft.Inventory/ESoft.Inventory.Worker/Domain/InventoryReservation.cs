@@ -26,7 +26,14 @@ public sealed class StockItem
 {
     private StockItem() { }
     public StockItem(Guid productId, Guid? variantId, string sku, int onHand)
-    { Id = Guid.NewGuid(); ProductId = productId; VariantId = variantId; Sku = sku; OnHandQuantity = onHand; UpdatedAtUtc = DateTimeOffset.UtcNow; }
+    {
+        if (productId == Guid.Empty) throw new ArgumentException("Product ID is required.", nameof(productId));
+        if (variantId is null || variantId == Guid.Empty) throw new ArgumentException("Variant ID is required.", nameof(variantId));
+        if (string.IsNullOrWhiteSpace(sku)) throw new ArgumentException("SKU is required.", nameof(sku));
+        if (onHand < 0) throw new ArgumentOutOfRangeException(nameof(onHand));
+        Id = Guid.NewGuid(); ProductId = productId; VariantId = variantId;
+        Sku = sku.Trim().ToUpperInvariant(); OnHandQuantity = onHand; UpdatedAtUtc = DateTimeOffset.UtcNow;
+    }
     public Guid Id { get; private set; }
     public Guid ProductId { get; private set; }
     public Guid? VariantId { get; private set; }

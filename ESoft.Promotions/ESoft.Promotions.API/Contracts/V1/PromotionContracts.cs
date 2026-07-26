@@ -8,7 +8,8 @@ public sealed record CreatePromotionRequest(
     [property: Range(0.01, double.MaxValue)] decimal Value,
     [property: Range(0, double.MaxValue)] decimal MinimumSpend,
     DateTimeOffset StartsAt,
-    DateTimeOffset EndsAt);
+    DateTimeOffset EndsAt,
+    string Currency = "USD");
 
 public sealed record PromotionResponse(
     Guid Id,
@@ -17,14 +18,19 @@ public sealed record PromotionResponse(
     decimal Value,
     decimal MinimumSpend,
     DateTimeOffset StartsAt,
-    DateTimeOffset EndsAt);
+    DateTimeOffset EndsAt,
+    string Currency);
 
 public sealed record EvaluatePromotionRequest(
     [property: Required, StringLength(50)] string Code,
-    [property: Range(0, double.MaxValue)] decimal Subtotal);
+    [property: Range(0, double.MaxValue)] decimal Subtotal,
+    string Currency = "USD",
+    DateTimeOffset? CalculationTimeUtc = null);
 
 public sealed record PromotionEvaluationResponse(
     string Code,
     decimal Discount,
     decimal Total,
-    bool Applied);
+    bool Applied,
+    string Currency,
+    DateTimeOffset CalculationTimeUtc);

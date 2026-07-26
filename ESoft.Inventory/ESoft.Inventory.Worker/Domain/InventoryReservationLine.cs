@@ -5,8 +5,12 @@ public sealed class InventoryReservationLine
     private InventoryReservationLine() { }
     public InventoryReservationLine(Guid productId, int quantity, decimal unitPrice, Guid? variantId = null, string? sku = null)
     {
+        if (productId == Guid.Empty) throw new ArgumentException("Product ID is required.", nameof(productId));
+        if (variantId is null || variantId == Guid.Empty) throw new ArgumentException("Variant ID is required.", nameof(variantId));
+        if (string.IsNullOrWhiteSpace(sku)) throw new ArgumentException("SKU is required.", nameof(sku));
+        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
         Id = Guid.NewGuid(); ProductId = productId; VariantId = variantId;
-        Sku = string.IsNullOrWhiteSpace(sku) ? productId.ToString("N") : sku;
+        Sku = sku.Trim().ToUpperInvariant();
         Quantity = quantity; UnitPrice = unitPrice;
     }
     public Guid Id { get; private set; }

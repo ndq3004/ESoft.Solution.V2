@@ -31,7 +31,7 @@ public sealed class CartsController(
         if (!await IsAuthorizedAsync(customerId, EsoftPolicies.CartModify)) return Forbid();
         return Ok(ToResponse(await service.SetItemAsync(
             customerId,
-            new CartItemInput(request.ProductId, request.ProductName, request.UnitPrice, request.Quantity),
+            new CartItemInput(request.ProductId, request.VariantId, request.Quantity),
             cancellationToken)));
     }
 
@@ -56,6 +56,12 @@ public sealed class CartsController(
                 item.ProductName,
                 item.UnitPrice,
                 item.Quantity,
-                item.UnitPrice * item.Quantity)).ToArray(),
-            cart.Subtotal);
+                item.UnitPrice * item.Quantity,
+                item.VariantId,
+                item.Sku,
+                item.Currency,
+                item.PriceVersion,
+                item.QuotedAtUtc)).ToArray(),
+            cart.Subtotal,
+            cart.Currency);
 }

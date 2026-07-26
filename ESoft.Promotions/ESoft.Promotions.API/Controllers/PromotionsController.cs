@@ -22,6 +22,7 @@ public sealed class PromotionsController(PromotionService service) : ControllerB
             ParseDiscountType(request.DiscountType),
             request.Value,
             request.MinimumSpend,
+            request.Currency,
             request.StartsAt,
             request.EndsAt), cancellationToken);
         return Created($"/api/v1/promotions/{promotion.Code}", ToResponse(promotion));
@@ -36,13 +37,16 @@ public sealed class PromotionsController(PromotionService service) : ControllerB
         var result = await service.EvaluateAsync(
             request.Code,
             request.Subtotal,
-            DateTimeOffset.UtcNow,
+            request.Currency,
+            request.CalculationTimeUtc ?? DateTimeOffset.UtcNow,
             cancellationToken);
         return Ok(new PromotionEvaluationResponse(
             result.Code,
             result.Discount,
             result.Total,
-            result.Applied));
+            result.Applied,
+            result.Currency,
+            result.CalculationTimeUtc));
     }
 
     private static DiscountType ParseDiscountType(string discountType) =>
@@ -58,5 +62,6 @@ public sealed class PromotionsController(PromotionService service) : ControllerB
             promotion.Value,
             promotion.MinimumSpend,
             promotion.StartsAt,
-            promotion.EndsAt);
+            promotion.EndsAt,
+            promotion.Currency);
 }

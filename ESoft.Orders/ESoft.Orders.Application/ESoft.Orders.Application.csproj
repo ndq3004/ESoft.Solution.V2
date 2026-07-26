@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\ESoft.Commerce.Primitives\ESoft.Commerce.Primitives.csproj" />
     <ProjectReference Include="..\ESoft.Orders.Domain\ESoft.Orders.Domain.csproj" />
   </ItemGroup>
 
