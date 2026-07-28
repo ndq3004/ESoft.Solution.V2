@@ -1,0 +1,126 @@
+using Aspire.Hosting;
+
+var builder = DistributedApplication.CreateBuilder(args);
+var profile = builder.Configuration["AppHost:Profile"] ?? "Core";
+var runFullSystem = profile.Equals("Full", StringComparison.OrdinalIgnoreCase);
+
+var products = builder.AddProject<Projects.ESoft_Products_API>("products")
+    .WithExternalHttpEndpoints();
+
+var cart = builder.AddProject<Projects.ESoft_Cart_API>("cart")
+    .WithExternalHttpEndpoints()
+    .WithReference(products)
+    .WithEnvironment("Services__Products", products.GetEndpoint("http"));
+
+var gateway = builder.AddProject<Projects.ESoft_Gateway>("gateway")
+    .WithExternalHttpEndpoints()
+    .WithReference(products)
+    .WithReference(cart)
+    .WithEnvironment(
+        "ReverseProxy__Clusters__products__Destinations__primary__Address",
+        products.GetEndpoint("http"))
+    .WithEnvironment(
+        "ReverseProxy__Clusters__cart__Destinations__primary__Address",
+        cart.GetEndpoint("http"));
+
+if (runFullSystem)
+{
+    AddFullSystem(builder, products, gateway);
+}
+
+builder.Build().Run();
+
+static void AddFullSystem(
+    IDistributedApplicationBuilder builder,
+    IResourceBuilder<ProjectResource> products,
+    IResourceBuilder<ProjectResource> gateway)
+{
+    var sql = builder.AddSqlServer("sqlserver")
+        .WithDataVolume();
+    var ordersDatabase = sql.AddDatabase("Orders");
+    var paymentsDatabase = sql.AddDatabase("Payments");
+    var inventoryDatabase = sql.AddDatabase("Inventory");
+    var shippingDatabase = sql.AddDatabase("Shipping");
+
+    var rabbitmqUser = builder.AddParameter("rabbitmq-user", secret: true);
+    var rabbitmqPassword = builder.AddParameter("rabbitmq-password", secret: true);
+    var rabbitmq = builder.AddRabbitMQ(
+            "rabbitmq",
+            rabbitmqUser,
+            rabbitmqPassword)
+        .WithManagementPlugin();
+    builder.AddRedis("redis")
+        .WithDataVolume();
+
+    var identity = builder.AddProject<Projects.ESoft_Identity_API>("identity")
+        .WithExternalHttpEndpoints();
+    var crm = builder.AddProject<Projects.ESoft_CRM_API>("crm")
+        .WithExternalHttpEndpoints();
+    var promotions = builder.AddProject<Projects.ESoft_Promotions_API>("promotions")
+        .WithExternalHttpEndpoints();
+    var search = builder.AddProject<Projects.ESoft_Search_API>("search")
+        .WithExternalHttpEndpoints();
+    var notifications = builder.AddProject<Projects.ESoft_Notifications_API>("notifications")
+        .WithExternalHttpEndpoints();
+    var signalr = builder.AddProject<Projects.ESoft_SignalR_API>("signalr")
+        .WithExternalHttpEndpoints();
+
+    var orders = builder.AddProject<Projects.ESoft_Orders_API>("orders")
+        .WithExternalHttpEndpoints()
+        .WithReference(ordersDatabase)
+        .WithReference(rabbitmq)
+        .WithReference(products)
+        .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
+        .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
+        .WithEnvironment("RabbitMq__Username", rabbitmqUser)
+        .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
+        .WithEnvironment("Services__Products", products.GetEndpoint("http"))
+        .WaitFor(ordersDatabase)
+        .WaitFor(rabbitmq);
+
+    builder.AddProject<Projects.ESoft_Payments_Service>("payments")
+        .WithReference(paymentsDatabase)
+        .WithReference(rabbitmq)
+        .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
+        .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
+        .WithEnvironment("RabbitMq__Username", rabbitmqUser)
+        .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
+        .WaitFor(paymentsDatabase)
+        .WaitFor(rabbitmq);
+    builder.AddProject<Projects.ESoft_Inventory_Worker>("inventory")
+        .WithReference(inventoryDatabase)
+        .WithReference(rabbitmq)
+        .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
+        .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
+        .WithEnvironment("RabbitMq__Username", rabbitmqUser)
+        .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
+        .WaitFor(inventoryDatabase)
+        .WaitFor(rabbitmq);
+    builder.AddProject<Projects.ESoft_Shippings_Worker>("shipping")
+        .WithReference(shippingDatabase)
+        .WithReference(rabbitmq)
+        .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
+        .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
+        .WithEnvironment("RabbitMq__Username", rabbitmqUser)
+        .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
+        .WaitFor(shippingDatabase)
+        .WaitFor(rabbitmq);
+    builder.AddProject<Projects.ESoft_Payments_Worker>("legacy-payments-worker")
+        .WithReference(rabbitmq);
+
+    gateway
+        .WithReference(identity)
+        .WithReference(crm)
+        .WithReference(orders)
+        .WithReference(promotions)
+        .WithReference(search)
+        .WithReference(notifications)
+        .WithReference(signalr)
+        .WithEnvironment("ReverseProxy__Clusters__identity__Destinations__primary__Address", identity.GetEndpoint("http"))
+        .WithEnvironment("ReverseProxy__Clusters__crm__Destinations__primary__Address", crm.GetEndpoint("http"))
+        .WithEnvironment("ReverseProxy__Clusters__orders__Destinations__primary__Address", orders.GetEndpoint("http"))
+        .WithEnvironment("ReverseProxy__Clusters__promotions__Destinations__primary__Address", promotions.GetEndpoint("http"))
+        .WithEnvironment("ReverseProxy__Clusters__search__Destinations__primary__Address", search.GetEndpoint("http"))
+        .WithEnvironment("ReverseProxy__Clusters__notifications__Destinations__primary__Address", notifications.GetEndpoint("http"))
+        .WithEnvironment("ReverseProxy__Clusters__signalr__Destinations__primary__Address", signalr.GetEndpoint("http"));
+}

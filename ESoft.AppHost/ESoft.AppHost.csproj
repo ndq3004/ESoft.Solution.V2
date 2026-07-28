@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Sdk Name="Aspire.AppHost.Sdk" Version="9.5.2" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsAspireHost>true</IsAspireHost>
+    <UserSecretsId>esoft-apphost-local-development</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="9.5.2" />
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="9.5.2" />
+    <PackageReference Include="Aspire.Hosting.Redis" Version="9.5.2" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" Version="9.5.2" />
+    <!-- Override Aspire 9.5's vulnerable transitive MessagePack version. -->
+    <PackageReference Include="MessagePack" Version="2.5.302" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ESoft.Gateway\ESoft.Gateway.csproj" />
+    <ProjectReference Include="..\ESoft.Products\ESoft.Products.API\ESoft.Products.API.csproj" />
+    <ProjectReference Include="..\ESoft.Cart\ESoft.Cart.API\ESoft.Cart.API.csproj" />
+    <ProjectReference Include="..\ESoft.Orders\ESoft.Orders.API\ESoft.Orders.API.csproj" />
+    <ProjectReference Include="..\ESoft.Identity\ESoft.Identity.API\ESoft.Identity.API.csproj" />
+    <ProjectReference Include="..\ESoft.CRM\ESoft.CRM.API\ESoft.CRM.API.csproj" />
+    <ProjectReference Include="..\ESoft.Promotions\ESoft.Promotions.API\ESoft.Promotions.API.csproj" />
+    <ProjectReference Include="..\ESoft.Search\ESoft.Search.API\ESoft.Search.API.csproj" />
+    <ProjectReference Include="..\ESoft.Notifications\ESoft.Notifications.API\ESoft.Notifications.API.csproj" />
+    <ProjectReference Include="..\ESoft.SignalR\ESoft.SignalR.API\ESoft.SignalR.API.csproj" />
+    <ProjectReference Include="..\ESoft.Payments\ESoft.Payments.Service\ESoft.Payments.Service.csproj" />
+    <ProjectReference Include="..\ESoft.Inventory\ESoft.Inventory.Worker\ESoft.Inventory.Worker.csproj" />
+    <ProjectReference Include="..\ESoft.Shippings\ESoft.Shippings.Worker\ESoft.Shippings.Worker.csproj" />
+    <ProjectReference Include="..\ESoft.Workers\ESoft.Payments.Worker\ESoft.Payments.Worker.csproj" />
+  </ItemGroup>
+</Project>

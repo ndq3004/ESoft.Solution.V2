@@ -1,8 +1,8 @@
 # ESoft Service Defaults
 
 `ESoft.ServiceDefaults` provides Aspire-compatible hosting conventions without
-an Aspire AppHost. It is a normal class library and does not reference
-`Aspire.Hosting`.
+requiring an Aspire AppHost. It is a normal class library and does not reference
+`Aspire.Hosting`. The optional `ESoft.AppHost` project is developer tooling only.
 
 ## Startup model
 
@@ -24,9 +24,16 @@ Each service remains independently runnable:
 dotnet run --project ESoft.Products/ESoft.Products.API
 ```
 
-Docker Compose remains the default local orchestrator for SQL Server, RabbitMQ,
-and Redis. Aspire Dashboard and DCP are optional external tools, not runtime
-dependencies.
+For coordinated local startup, developers may instead run:
+
+```powershell
+dotnet run --project ESoft.AppHost
+```
+
+The AppHost starts the Aspire Dashboard and the default Core profile. Set
+`AppHost__Profile=Full` to include all services plus SQL Server, RabbitMQ, and
+Redis. Docker Compose remains a supported local fallback. AppHost, Dashboard,
+and DCP are not runtime or production dependencies.
 
 ## Ownership boundary
 

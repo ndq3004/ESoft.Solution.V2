@@ -113,16 +113,24 @@ public sealed class ServiceDefaultsTests
     }
 
     [Fact]
-    public void ProductionProjectsDoNotReferenceAspireHostingOrAppHost()
+    public void OnlyDeveloperAppHostReferencesAspireHosting()
     {
         var root = SolutionRoot();
+        var appHostProject = Path.Combine(root, "ESoft.AppHost", "ESoft.AppHost.csproj");
         var projectFiles = Directory.EnumerateFiles(root, "*.csproj", SearchOption.AllDirectories)
-            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}"));
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}"))
+            .Where(path => !Path.GetFullPath(path).Equals(
+                Path.GetFullPath(appHostProject),
+                StringComparison.OrdinalIgnoreCase));
 
         foreach (var project in projectFiles)
             Assert.DoesNotContain("Aspire.Hosting", File.ReadAllText(project), StringComparison.OrdinalIgnoreCase);
 
-        Assert.Empty(Directory.EnumerateDirectories(root, "*AppHost*", SearchOption.AllDirectories));
+        Assert.True(File.Exists(appHostProject));
+        Assert.Contains(
+            "Aspire.Hosting.AppHost",
+            File.ReadAllText(appHostProject),
+            StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
