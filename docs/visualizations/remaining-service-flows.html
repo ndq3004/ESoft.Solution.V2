@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESoft Remaining Service Flows</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #111315;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --border: #34373b;
+      --node: #222a33;
+      --message: #3a2d24;
+      --failure: #442629;
+      --control: #2a2d31;
+      --control-border: #555a61;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #ffffff;
+        --text: #18181b;
+        --muted: #666b73;
+        --border: #d8dadd;
+        --node: #eaf3fc;
+        --message: #fff0e5;
+        --failure: #fee9eb;
+        --control: #f5f5f6;
+        --control-border: #c9ccd1;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+    main {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 28px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(1.4rem, 3vw, 2rem); }
+    .scope { margin: 0 0 22px; color: var(--muted); }
+    .selectors {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--control-border);
+      border-radius: 9px;
+      background: var(--control);
+      color: var(--text);
+      font: inherit;
+    }
+    .lane {
+      display: grid;
+      grid-template-columns: 170px 1fr;
+      gap: 18px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .lane-name { font-weight: 700; }
+    .steps {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .node {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--node);
+    }
+    .node.message { background: var(--message); }
+    .node.failure { background: var(--failure); }
+    .node small {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+    }
+    .arrow {
+      align-self: center;
+      color: var(--muted);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: #69b7f7;
+    }
+    .dot.message { background: #f7a86b; }
+    .dot.failure { background: #f2646c; }
+    @media (max-width: 640px) {
+      main { padding: 18px; }
+      .selectors { grid-template-columns: 1fr; }
+      .lane { display: block; padding: 18px 0; }
+      .lane-name { margin-bottom: 10px; }
+      .steps { flex-direction: column; gap: 0; }
+      .node { width: 100%; }
+      .arrow { transform: rotate(90deg); align-self: center; margin: 4px 0; }
+      .legend { display: grid; gap: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ESoft Service Flows</h1>
+    <p class="scope">Remaining services after Identity and Orders. Web, Playwright, and Service Management are excluded.</p>
+
+    <div class="selectors">
+      <label for="service-select">Service
+        <select id="service-select"></select>
+      </label>
+      <label for="flow-select">Flow
+        <select id="flow-select"></select>
+      </label>
+    </div>
+
+    <div id="flow-view" aria-live="polite"></div>
+
+    <div class="legend">
+      <span><i class="dot"></i>synchronous processing / state</span>
+      <span><i class="dot message"></i>message, remote call, or persistence</span>
+      <span><i class="dot failure"></i>failure outcome</span>
+    </div>
+  </main>
+
+  <script>
+    const data = {
+      gateway: {
+        label: "Gateway",
+        flows: {
+          routing: { label: "Request routing", lanes: [
+            ["Client", ["HTTP request", "JWT / anonymous route policy"]],
+            ["YARP Gateway", ["Match path + method", "Select service cluster"]],
+            ["Downstream", ["Proxy to API destination", "Return downstream response"]]
+          ]}
+        }
+      },
+      cart: {
+        label: "Cart",
+        flows: {
+          set: { label: "Set cart item", lanes: [
+            ["API security", ["PUT /carts/{customerId}/items", "Authorize cart owner"]],
+            ["Application", ["Load or create cart", "Request product quote|message", "Validate quantity + currency"]],
+            ["Storage", ["Replace variant item", "Save in-memory cart|message", "Return cart snapshot"]]
+          ]},
+          remove: { label: "Read / remove item", lanes: [
+            ["API security", ["GET or DELETE cart route", "Authorize cart owner"]],
+            ["Application", ["Load cart", "Remove every item matching productId"]],
+            ["Storage", ["Save in-memory cart|message", "Return subtotal + currency"]]
+          ]}
+        }
+      },
+      products: {
+        label: "Products",
+        flows: {
+          browse: { label: "Browse catalog", lanes: [
+            ["Anonymous API", ["GET /products or /products/{id}", "Catalog service"]],
+            ["Repository", ["Read in-memory catalog|message", "Map product response"]]
+          ]},
+          quote: { label: "Create authoritative quote", lanes: [
+            ["Caller", ["GET /products/{id}/quote", "Optional variantId + atUtc"]],
+            ["Domain", ["Require active product", "Select sellable variant", "Resolve effective price"]],
+            ["Response", ["Return SKU, money, price version|message", "404 if product is missing|failure"]]
+          ]}
+        }
+      },
+      promotions: {
+        label: "Promotions",
+        flows: {
+          create: { label: "Create promotion", lanes: [
+            ["Protected API", ["POST /promotions", "PromotionsManage policy"]],
+            ["Application", ["Normalize + check unique code", "Validate type, value, dates, currency"]],
+            ["Storage", ["Save in-memory promotion|message", "Write audit event|message", "201 Created"]]
+          ]},
+          evaluate: { label: "Evaluate promotion", lanes: [
+            ["Anonymous API", ["POST /promotions/evaluate", "Code + subtotal + currency + time"]],
+            ["Domain", ["Load code", "Check time window + minimum spend", "Calculate percentage or fixed discount"]],
+            ["Response", ["Cap discount at subtotal", "Return applied flag + total"]]
+          ]}
+        }
+      },
+      search: {
+        label: "Search",
+        flows: {
+          query: { label: "Search products", lanes: [
+            ["Anonymous API", ["GET /search/products", "Parse query, filters, sort"]],
+            ["Search service", ["Run in-memory index query|message", "Filter + sort products"]],
+            ["Response", ["Return matching items + count"]]
+          ]},
+          index: { label: "Index product", lanes: [
+            ["Protected API", ["PUT /search/products/{id}", "CatalogIndex policy"]],
+            ["Application", ["Validate id, name, price", "Upsert search document|message"]],
+            ["Response", ["204 No Content"]]
+          ]}
+        }
+      },
+      notifications: {
+        label: "Notifications",
+        flows: {
+          send: { label: "Send notification", lanes: [
+            ["Protected API", ["POST /notifications", "NotificationsManage policy"]],
+            ["Application", ["Create pending notification", "Save initial state|message", "Invoke channel sender|message"]],
+            ["Outcome", ["Mark Sent", "Sender exception → mark Failed|failure", "Save final state + return 202|message"]]
+          ]},
+          read: { label: "Read notification", lanes: [
+            ["Protected API", ["GET /notifications/{id}", "NotificationsRead policy"]],
+            ["Storage", ["Load in-memory notification|message", "Return status or 404|failure"]]
+          ]}
+        }
+      },
+      crm: {
+        label: "CRM",
+        flows: {
+          register: { label: "Register customer", lanes: [
+            ["Protected API", ["POST /customers", "Use token customerId", "CustomersCreate policy"]],
+            ["Application", ["RegisterCustomer command", "Call external CRM|message", "Failure → exception|failure"]],
+            ["Persistence + bus", ["Save customer to SQL|message", "Publish NewCustomerCreatedEvent|message", "201 Created"]]
+          ]}
+        }
+      },
+      inventory: {
+        label: "Inventory worker",
+        flows: {
+          reserve: { label: "Reserve inventory", lanes: [
+            ["RabbitMQ", ["Consume ReserveInventory|message", "Map canonical order lines"]],
+            ["Application", ["Reserve quantities in SQL|message"]],
+            ["Outcome", ["Publish InventoryReserved|message", "Exception → InventoryReservationFailed|failure"]]
+          ]},
+          release: { label: "Release inventory", lanes: [
+            ["RabbitMQ", ["Consume ReleaseInventory|message"]],
+            ["Application", ["Release reservation by orderId|message"]],
+            ["Outcome", ["Publish InventoryReleased|message"]]
+          ]}
+        }
+      },
+      payments: {
+        label: "Payments service",
+        flows: {
+          charge: { label: "Charge payment", lanes: [
+            ["RabbitMQ", ["Consume ChargePayment|message"]],
+            ["Application", ["Charge by order + customer + amount", "Persist payment in SQL|message"]],
+            ["Outcome", ["Publish PaymentCharged|message", "Exception → PaymentFailed|failure"]]
+          ]},
+          refund: { label: "Refund payment", lanes: [
+            ["RabbitMQ", ["Consume RefundPayment|message"]],
+            ["Application", ["Refund payment by paymentId + orderId|message"]],
+            ["Outcome", ["Publish PaymentRefunded|message"]]
+          ]}
+        }
+      },
+      shipping: {
+        label: "Shipping worker",
+        flows: {
+          ship: { label: "Create shipment", lanes: [
+            ["RabbitMQ", ["Consume ShipOrder|message"]],
+            ["Application", ["Create shipment for address", "Persist shipment in SQL|message"]],
+            ["Outcome", ["Publish ShipmentCompleted|message", "Exception → ShipmentFailed|failure"]]
+          ]}
+        }
+      },
+      signalr: {
+        label: "SignalR & uploads",
+        flows: {
+          realtime: { label: "Realtime message", lanes: [
+            ["Client", ["Connect /chatHub", "RealtimeConnect policy"]],
+            ["Hub", ["SendMessage(user, message)", "Broadcast ReceiveMessage to all clients|message"]]
+          ]},
+          upload: { label: "File upload", lanes: [
+            ["Protected API", ["POST /uploads", "UploadsCreate policy", "Reject empty file|failure"]],
+            ["File system", ["Build wwwroot path", "Create / overwrite file|message"]],
+            ["Response", ["Log file name + size", "200 Uploaded"]]
+          ]}
+        }
+      },
+      authorization: {
+        label: "Authorization (local)",
+        flows: {
+          decision: { label: "Policy decision", lanes: [
+            ["Input", ["Principal + action + resource", "Build versioned cache key"]],
+            ["Cache", ["Eligible hit → return decision", "Miss / not cacheable → local evaluator"]],
+            ["Evaluator", ["Unknown action / missing principal → deny|failure", "Administrator → allow", "Resolve role + explicit capabilities"]],
+            ["Scope", ["Any capability → allow", "Owner capability + matching owner → allow", "Otherwise deny|failure"]]
+          ]}
+        }
+      }
+    };
+
+    const serviceSelect = document.getElementById("service-select");
+    const flowSelect = document.getElementById("flow-select");
+    const view = document.getElementById("flow-view");
+
+    function makeNode(raw) {
+      const [text, kind] = raw.split("|");
+      const node = document.createElement("div");
+      node.className = "node" + (kind ? ` ${kind}` : "");
+      node.textContent = text;
+      return node;
+    }
+
+    function render() {
+      const service = data[serviceSelect.value];
+      const flow = service.flows[flowSelect.value];
+      view.replaceChildren(...flow.lanes.map(([name, steps]) => {
+        const lane = document.createElement("section");
+        lane.className = "lane";
+
+        const heading = document.createElement("div");
+        heading.className = "lane-name";
+        heading.textContent = name;
+
+        const stepList = document.createElement("div");
+        stepList.className = "steps";
+        steps.forEach((step, index) => {
+          if (index > 0) {
+            const arrow = document.createElement("span");
+            arrow.className = "arrow";
+            arrow.textContent = "→";
+            stepList.appendChild(arrow);
+          }
+          stepList.appendChild(makeNode(step));
+        });
+
+        lane.append(heading, stepList);
+        return lane;
+      }));
+      document.title = `ESoft — ${service.label}: ${flow.label}`;
+    }
+
+    function loadFlows() {
+      const flows = data[serviceSelect.value].flows;
+      flowSelect.replaceChildren(...Object.entries(flows).map(([value, flow]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = flow.label;
+        return option;
+      }));
+      render();
+    }
+
+    serviceSelect.replaceChildren(...Object.entries(data).map(([value, service]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = service.label;
+      return option;
+    }));
+    serviceSelect.addEventListener("change", loadFlows);
+    flowSelect.addEventListener("change", render);
+    loadFlows();
+  </script>
+</body>
+</html>

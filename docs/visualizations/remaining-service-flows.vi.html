@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Luồng xử lý các dịch vụ ESoft</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg:#111315; --text:#f4f4f5; --muted:#a1a1aa; --border:#34373b;
+      --node:#222a33; --message:#3a2d24; --failure:#442629;
+      --control:#2a2d31; --control-border:#555a61;
+    }
+    @media (prefers-color-scheme:light) {
+      :root {
+        --bg:#fff; --text:#18181b; --muted:#666b73; --border:#d8dadd;
+        --node:#eaf3fc; --message:#fff0e5; --failure:#fee9eb;
+        --control:#f5f5f6; --control-border:#c9ccd1;
+      }
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; background:var(--bg); color:var(--text);
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      line-height:1.45;
+    }
+    main { width:min(1120px,100%); margin:0 auto; padding:28px; }
+    h1 { margin:0 0 8px; font-size:clamp(1.4rem,3vw,2rem); }
+    .scope { margin:0 0 22px; color:var(--muted); }
+    .selectors {
+      display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;
+    }
+    label { display:grid; gap:6px; color:var(--muted); font-weight:600; }
+    select {
+      width:100%; padding:10px 12px; border:1px solid var(--control-border);
+      border-radius:9px; background:var(--control); color:var(--text); font:inherit;
+    }
+    .lane {
+      display:grid; grid-template-columns:170px 1fr; gap:18px;
+      padding:18px 0; border-bottom:1px solid var(--border);
+    }
+    .lane-name { font-weight:700; }
+    .steps { display:flex; align-items:stretch; gap:10px; }
+    .node {
+      flex:1 1 0; min-width:0; padding:14px; border-radius:10px; background:var(--node);
+    }
+    .node.message { background:var(--message); }
+    .node.failure { background:var(--failure); }
+    .arrow { align-self:center; color:var(--muted); }
+    .legend {
+      display:flex; flex-wrap:wrap; gap:18px; margin-top:16px;
+      color:var(--muted); font-size:.9rem;
+    }
+    .dot {
+      display:inline-block; width:10px; height:10px; margin-right:6px;
+      border-radius:50%; background:#69b7f7;
+    }
+    .dot.message { background:#f7a86b; }
+    .dot.failure { background:#f2646c; }
+    @media (max-width:640px) {
+      main { padding:18px; }
+      .selectors { grid-template-columns:1fr; }
+      .lane { display:block; padding:18px 0; }
+      .lane-name { margin-bottom:10px; }
+      .steps { flex-direction:column; gap:0; }
+      .node { width:100%; }
+      .arrow { transform:rotate(90deg); align-self:center; margin:4px 0; }
+      .legend { display:grid; gap:7px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Luồng xử lý các dịch vụ ESoft</h1>
+    <p class="scope">Các dịch vụ còn lại sau Identity và Orders. Không bao gồm Web, Playwright và Service Management.</p>
+
+    <div class="selectors">
+      <label for="service-select">Dịch vụ
+        <select id="service-select"></select>
+      </label>
+      <label for="flow-select">Luồng xử lý
+        <select id="flow-select"></select>
+      </label>
+    </div>
+
+    <div id="flow-view" aria-live="polite"></div>
+
+    <div class="legend">
+      <span><i class="dot"></i>xử lý đồng bộ / trạng thái</span>
+      <span><i class="dot message"></i>message, lời gọi từ xa hoặc lưu trữ</span>
+      <span><i class="dot failure"></i>kết quả lỗi</span>
+    </div>
+  </main>
+
+  <script>
+    const data = {
+      gateway: {
+        label:"Cổng API",
+        flows:{
+          routing:{label:"Định tuyến yêu cầu",lanes:[
+            ["Ứng dụng khách",["Yêu cầu HTTP","Chính sách JWT / truy cập ẩn danh"]],
+            ["Cổng YARP",["Khớp đường dẫn + HTTP method","Chọn cụm dịch vụ"]],
+            ["Dịch vụ đích",["Chuyển tiếp tới API đích","Trả phản hồi về ứng dụng khách"]]
+          ]}
+        }
+      },
+      cart: {
+        label:"Giỏ hàng",
+        flows:{
+          set:{label:"Thêm hoặc cập nhật sản phẩm",lanes:[
+            ["Bảo mật API",["PUT /carts/{customerId}/items","Xác thực chủ sở hữu giỏ hàng"]],
+            ["Ứng dụng",["Tải hoặc tạo giỏ hàng","Yêu cầu báo giá sản phẩm|message","Kiểm tra số lượng + tiền tệ"]],
+            ["Lưu trữ",["Thay thế biến thể sản phẩm","Lưu giỏ hàng trong bộ nhớ|message","Trả về ảnh chụp giỏ hàng"]]
+          ]},
+          remove:{label:"Đọc / xóa sản phẩm",lanes:[
+            ["Bảo mật API",["GET hoặc DELETE giỏ hàng","Xác thực chủ sở hữu giỏ hàng"]],
+            ["Ứng dụng",["Tải giỏ hàng","Xóa các mục khớp productId"]],
+            ["Lưu trữ",["Lưu giỏ hàng trong bộ nhớ|message","Trả về tạm tính + tiền tệ"]]
+          ]}
+        }
+      },
+      products: {
+        label:"Sản phẩm",
+        flows:{
+          browse:{label:"Duyệt danh mục",lanes:[
+            ["API công khai",["GET /products hoặc /products/{id}","Dịch vụ danh mục"]],
+            ["Kho dữ liệu",["Đọc danh mục trong bộ nhớ|message","Chuyển đổi phản hồi sản phẩm"]]
+          ]},
+          quote:{label:"Tạo báo giá chính thức",lanes:[
+            ["Bên gọi",["GET /products/{id}/quote","variantId + atUtc không bắt buộc"]],
+            ["Nghiệp vụ",["Yêu cầu sản phẩm đang hoạt động","Chọn biến thể có thể bán","Xác định giá đang hiệu lực"]],
+            ["Phản hồi",["Trả SKU, số tiền, phiên bản giá|message","404 nếu không có sản phẩm|failure"]]
+          ]}
+        }
+      },
+      promotions: {
+        label:"Khuyến mãi",
+        flows:{
+          create:{label:"Tạo khuyến mãi",lanes:[
+            ["API được bảo vệ",["POST /promotions","Chính sách PromotionsManage"]],
+            ["Ứng dụng",["Chuẩn hóa + kiểm tra mã duy nhất","Kiểm tra loại, giá trị, thời gian, tiền tệ"]],
+            ["Lưu trữ",["Lưu khuyến mãi trong bộ nhớ|message","Ghi sự kiện kiểm toán|message","201 Đã tạo"]]
+          ]},
+          evaluate:{label:"Đánh giá khuyến mãi",lanes:[
+            ["API công khai",["POST /promotions/evaluate","Mã + tạm tính + tiền tệ + thời gian"]],
+            ["Nghiệp vụ",["Tải mã khuyến mãi","Kiểm tra thời hạn + mức chi tối thiểu","Tính giảm theo phần trăm hoặc số tiền cố định"]],
+            ["Phản hồi",["Giới hạn giảm giá không vượt tạm tính","Trả trạng thái áp dụng + tổng tiền"]]
+          ]}
+        }
+      },
+      search: {
+        label:"Tìm kiếm",
+        flows:{
+          query:{label:"Tìm kiếm sản phẩm",lanes:[
+            ["API công khai",["GET /search/products","Phân tích từ khóa, bộ lọc, sắp xếp"]],
+            ["Dịch vụ tìm kiếm",["Truy vấn chỉ mục trong bộ nhớ|message","Lọc + sắp xếp sản phẩm"]],
+            ["Phản hồi",["Trả danh sách phù hợp + số lượng"]]
+          ]},
+          index:{label:"Lập chỉ mục sản phẩm",lanes:[
+            ["API được bảo vệ",["PUT /search/products/{id}","Chính sách CatalogIndex"]],
+            ["Ứng dụng",["Kiểm tra id, tên, giá","Thêm hoặc cập nhật tài liệu tìm kiếm|message"]],
+            ["Phản hồi",["204 Không có nội dung"]]
+          ]}
+        }
+      },
+      notifications: {
+        label:"Thông báo",
+        flows:{
+          send:{label:"Gửi thông báo",lanes:[
+            ["API được bảo vệ",["POST /notifications","Chính sách NotificationsManage"]],
+            ["Ứng dụng",["Tạo thông báo đang chờ","Lưu trạng thái ban đầu|message","Gọi bộ gửi theo kênh|message"]],
+            ["Kết quả",["Đánh dấu đã gửi","Lỗi gửi → đánh dấu thất bại|failure","Lưu trạng thái cuối + trả 202|message"]]
+          ]},
+          read:{label:"Đọc thông báo",lanes:[
+            ["API được bảo vệ",["GET /notifications/{id}","Chính sách NotificationsRead"]],
+            ["Lưu trữ",["Tải thông báo trong bộ nhớ|message","Trả trạng thái hoặc 404|failure"]]
+          ]}
+        }
+      },
+      crm: {
+        label:"Quản lý khách hàng",
+        flows:{
+          register:{label:"Đăng ký khách hàng",lanes:[
+            ["API được bảo vệ",["POST /customers","Dùng customerId từ token","Chính sách CustomersCreate"]],
+            ["Ứng dụng",["Lệnh RegisterCustomer","Gọi hệ thống CRM bên ngoài|message","Thất bại → phát sinh lỗi|failure"]],
+            ["Lưu trữ + bus thông điệp",["Lưu khách hàng vào SQL|message","Phát NewCustomerCreatedEvent|message","201 Đã tạo"]]
+          ]}
+        }
+      },
+      inventory: {
+        label:"Tiến trình tồn kho",
+        flows:{
+          reserve:{label:"Giữ hàng trong kho",lanes:[
+            ["RabbitMQ",["Nhận ReserveInventory|message","Chuyển đổi các dòng đơn hàng chuẩn"]],
+            ["Ứng dụng",["Giữ số lượng hàng trong SQL|message"]],
+            ["Kết quả",["Phát InventoryReserved|message","Lỗi → InventoryReservationFailed|failure"]]
+          ]},
+          release:{label:"Hoàn trả tồn kho",lanes:[
+            ["RabbitMQ",["Nhận ReleaseInventory|message"]],
+            ["Ứng dụng",["Hoàn trả phần đã giữ theo orderId|message"]],
+            ["Kết quả",["Phát InventoryReleased|message"]]
+          ]}
+        }
+      },
+      payments: {
+        label:"Dịch vụ thanh toán",
+        flows:{
+          charge:{label:"Thu tiền",lanes:[
+            ["RabbitMQ",["Nhận ChargePayment|message"]],
+            ["Ứng dụng",["Thu tiền theo đơn hàng + khách hàng + số tiền","Lưu thanh toán vào SQL|message"]],
+            ["Kết quả",["Phát PaymentCharged|message","Lỗi → PaymentFailed|failure"]]
+          ]},
+          refund:{label:"Hoàn tiền",lanes:[
+            ["RabbitMQ",["Nhận RefundPayment|message"]],
+            ["Ứng dụng",["Hoàn tiền theo paymentId + orderId|message"]],
+            ["Kết quả",["Phát PaymentRefunded|message"]]
+          ]}
+        }
+      },
+      shipping: {
+        label:"Tiến trình vận chuyển",
+        flows:{
+          ship:{label:"Tạo vận đơn",lanes:[
+            ["RabbitMQ",["Nhận ShipOrder|message"]],
+            ["Ứng dụng",["Tạo vận đơn cho địa chỉ giao hàng","Lưu vận đơn vào SQL|message"]],
+            ["Kết quả",["Phát ShipmentCompleted|message","Lỗi → ShipmentFailed|failure"]]
+          ]}
+        }
+      },
+      signalr: {
+        label:"SignalR & tải tệp",
+        flows:{
+          realtime:{label:"Tin nhắn thời gian thực",lanes:[
+            ["Ứng dụng khách",["Kết nối /chatHub","Chính sách RealtimeConnect"]],
+            ["Hub",["SendMessage(user, message)","Phát ReceiveMessage đến mọi ứng dụng khách|message"]]
+          ]},
+          upload:{label:"Tải tệp lên",lanes:[
+            ["API được bảo vệ",["POST /uploads","Chính sách UploadsCreate","Từ chối tệp rỗng|failure"]],
+            ["Hệ thống tệp",["Tạo đường dẫn wwwroot","Tạo / ghi đè tệp|message"]],
+            ["Phản hồi",["Ghi log tên tệp + dung lượng","200 Đã tải lên"]]
+          ]}
+        }
+      },
+      authorization: {
+        label:"Phân quyền nội bộ",
+        flows:{
+          decision:{label:"Quyết định chính sách",lanes:[
+            ["Đầu vào",["Danh tính + hành động + tài nguyên","Tạo khóa cache có phiên bản"]],
+            ["Bộ nhớ đệm",["Có kết quả hợp lệ → trả quyết định","Không có / không cache được → đánh giá nội bộ"]],
+            ["Bộ đánh giá",["Hành động lạ / thiếu danh tính → từ chối|failure","Quản trị viên → cho phép","Xác định vai trò + quyền tường minh"]],
+            ["Phạm vi",["Có quyền toàn cục → cho phép","Có quyền sở hữu + đúng chủ sở hữu → cho phép","Trường hợp khác → từ chối|failure"]]
+          ]}
+        }
+      }
+    };
+
+    const serviceSelect=document.getElementById("service-select");
+    const flowSelect=document.getElementById("flow-select");
+    const view=document.getElementById("flow-view");
+
+    function makeNode(raw) {
+      const [text,kind]=raw.split("|");
+      const node=document.createElement("div");
+      node.className="node"+(kind?` ${kind}`:"");
+      node.textContent=text;
+      return node;
+    }
+
+    function render() {
+      const service=data[serviceSelect.value];
+      const flow=service.flows[flowSelect.value];
+      view.replaceChildren(...flow.lanes.map(([name,steps])=>{
+        const lane=document.createElement("section");
+        lane.className="lane";
+        const heading=document.createElement("div");
+        heading.className="lane-name";
+        heading.textContent=name;
+        const stepList=document.createElement("div");
+        stepList.className="steps";
+        steps.forEach((step,index)=>{
+          if(index>0) {
+            const arrow=document.createElement("span");
+            arrow.className="arrow";
+            arrow.textContent="→";
+            stepList.appendChild(arrow);
+          }
+          stepList.appendChild(makeNode(step));
+        });
+        lane.append(heading,stepList);
+        return lane;
+      }));
+      document.title=`ESoft — ${service.label}: ${flow.label}`;
+    }
+
+    function loadFlows() {
+      const flows=data[serviceSelect.value].flows;
+      flowSelect.replaceChildren(...Object.entries(flows).map(([value,flow])=>{
+        const option=document.createElement("option");
+        option.value=value;
+        option.textContent=flow.label;
+        return option;
+      }));
+      render();
+    }
+
+    serviceSelect.replaceChildren(...Object.entries(data).map(([value,service])=>{
+      const option=document.createElement("option");
+      option.value=value;
+      option.textContent=service.label;
+      return option;
+    }));
+    serviceSelect.addEventListener("change",loadFlows);
+    flowSelect.addEventListener("change",render);
+    loadFlows();
+  </script>
+</body>
+</html>
