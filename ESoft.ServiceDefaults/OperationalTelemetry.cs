@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
-namespace Esoft.Core.Api;
+namespace ESoft.ServiceDefaults;
 
 public sealed class OperationalTelemetry : IDisposable
 {

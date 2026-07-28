@@ -8,9 +8,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Threading.RateLimiting;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
+using Esoft.Core.Security;
 
 namespace Esoft.Core.Api;
 
@@ -27,33 +25,7 @@ public static class EsoftApiExtensions
         });
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddHttpContextAccessor();
-        services.AddSingleton<OperationalTelemetry>();
         services.AddSingleton<IAuditEventWriter, StructuredAuditEventWriter>();
-        var exportOtlp = configuration?.GetValue<bool>("Operational:Telemetry:OtlpEnabled") == true ||
-            !string.IsNullOrWhiteSpace(configuration?["OTEL_EXPORTER_OTLP_ENDPOINT"]);
-        services
-            .AddOpenTelemetry()
-            .ConfigureResource(resource => resource.AddService(
-                configuration?["OTEL_SERVICE_NAME"] ?? "esoft-service"))
-            .WithTracing(tracing =>
-            {
-                tracing
-                    .AddSource(OperationalTelemetry.SourceName)
-                    .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation();
-                if (exportOtlp)
-                    tracing.AddOtlpExporter();
-            })
-            .WithMetrics(metrics =>
-            {
-                metrics
-                    .AddMeter(OperationalTelemetry.SourceName)
-                    .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation()
-                    .AddRuntimeInstrumentation();
-                if (exportOtlp)
-                    metrics.AddOtlpExporter();
-            });
         services.Configure<FormOptions>(options =>
         {
             options.MultipartBodyLengthLimit = configuration?.GetValue<long?>(
@@ -71,11 +43,32 @@ public static class EsoftApiExtensions
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                var problemDetails = context.HttpContext.RequestServices
+                    .GetRequiredService<IProblemDetailsService>();
+                await problemDetails.TryWriteAsync(new ProblemDetailsContext
+                {
+                    HttpContext = context.HttpContext,
+                    ProblemDetails = new ProblemDetails
+                    {
+                        Status = StatusCodes.Status429TooManyRequests,
+                        Title = "Request rate limit exceeded.",
+                        Detail = "Retry after the current rate-limit window has elapsed.",
+                        Type = "https://httpstatuses.com/429"
+                    }
+                });
+            };
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
             {
-                var partitionKey = context.User.FindFirst("sub")?.Value
-                    ?? context.Connection.RemoteIpAddress?.ToString()
-                    ?? "anonymous";
+                var principalId = context.User.FindFirst(EsoftClaims.CustomerId)?.Value
+                    ?? context.User.FindFirst(EsoftClaims.InternalPrincipalId)?.Value
+                    ?? context.User.FindFirst("sub")?.Value;
+                var partitionKey = !string.IsNullOrWhiteSpace(principalId)
+                    ? $"principal:{principalId}"
+                    : context.Connection.RemoteIpAddress is { } address
+                        ? $"ip:{address}"
+                        : "anonymous:unknown";
                 return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ =>
                     new FixedWindowRateLimiterOptions
                     {
@@ -108,7 +101,6 @@ public static class EsoftApiExtensions
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseMiddleware<RequestTelemetryMiddleware>();
-        app.UseRateLimiter();
         app.UseStatusCodePages(async statusCodeContext =>
         {
             var response = statusCodeContext.HttpContext.Response;
@@ -126,6 +118,12 @@ public static class EsoftApiExtensions
             });
         });
         app.UseExceptionHandler();
+        return app;
+    }
+
+    public static WebApplication UseEsoftRateLimiting(this WebApplication app)
+    {
+        app.UseRateLimiter();
         return app;
     }
 }

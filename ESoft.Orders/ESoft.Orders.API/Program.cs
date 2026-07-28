@@ -10,9 +10,10 @@ using ESoft.Orders.Infrastructure.Sagas;
 using ESoft.Orders.API;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using ESoft.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Logging.AddEsoftStructuredLogging();
+builder.AddESoftServiceDefaults();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -43,10 +44,7 @@ builder.Services.AddHostedService<OrderWorkflowReconciliationWorker>();
 builder.Services.AddScoped<IOrderIntegrationEventPublisher, MassTransitOrderIntegrationEventPublisher>();
 builder.Services.AddHttpClient<IProductQuoteProvider, HttpProductQuoteProvider>(client =>
 {
-    client.BaseAddress = new Uri(
-        builder.Configuration["Services:Products"]
-        ?? throw new InvalidOperationException("Services:Products is required."));
-    client.Timeout = TimeSpan.FromSeconds(5);
+    client.BaseAddress = builder.Configuration.GetESoftServiceUri("Products");
 });
 
 builder.Services.AddMassTransit(config =>
@@ -102,7 +100,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseEsoftRateLimiting();
 app.UseAuthorization();
 app.MapControllers();
-app.MapEsoftOperationalEndpoints();
+app.MapESoftDefaultEndpoints();
 app.Run();

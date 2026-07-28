@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ESoft.Products.Application\ESoft.Products.Application.csproj" />
     <ProjectReference Include="..\..\Esoft.Core\ESoft.Core.csproj" />
+    <ProjectReference Include="..\..\ESoft.ServiceDefaults\ESoft.ServiceDefaults.csproj" />
     <ProjectReference Include="..\ESoft.Products.Domain\ESoft.Products.Domain.csproj" />
     <ProjectReference Include="..\ESoft.Products.Infrastructure\ESoft.Products.Infrastructure.csproj" />
   </ItemGroup>

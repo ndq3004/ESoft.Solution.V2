@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Esoft.Core\ESoft.Core.csproj" />
+    <ProjectReference Include="..\..\ESoft.ServiceDefaults\ESoft.ServiceDefaults.csproj" />
     <ProjectReference Include="..\ESoft.CRM.Application\ESoft.CRM.Application.csproj" />
     <ProjectReference Include="..\ESoft.CRM.Domain\ESoft.CRM.Domain.csproj" />
     <ProjectReference Include="..\ESoft.CRM.Persistence\ESoft.CRM.Infrastructure.csproj" />

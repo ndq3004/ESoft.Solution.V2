@@ -3,9 +3,10 @@ using Esoft.Core.Security;
 using ESoft.Products.Application;
 using ESoft.Products.Domain;
 using ESoft.Products.Infrastructure;
+using ESoft.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Logging.AddEsoftStructuredLogging();
+builder.AddESoftServiceDefaults();
 
 // Add services to the container.
 
@@ -31,10 +32,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseEsoftRateLimiting();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapEsoftOperationalEndpoints();
+app.MapESoftDefaultEndpoints();
 
 app.Run();
 

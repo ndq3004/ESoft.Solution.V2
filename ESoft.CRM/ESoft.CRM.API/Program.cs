@@ -15,9 +15,10 @@ using Microsoft.EntityFrameworkCore;
 using Azure.Messaging.ServiceBus;
 using ESoft.CRM.Application.Behaviors;
 using MediatR;
+using ESoft.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Logging.AddEsoftStructuredLogging();
+builder.AddESoftServiceDefaults();
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -90,9 +91,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseEsoftRateLimiting();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapEsoftOperationalEndpoints();
+app.MapESoftDefaultEndpoints();
 
 app.Run();

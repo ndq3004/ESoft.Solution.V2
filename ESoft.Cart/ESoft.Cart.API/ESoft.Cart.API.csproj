@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Esoft.Core\ESoft.Core.csproj" />
+    <ProjectReference Include="..\..\ESoft.ServiceDefaults\ESoft.ServiceDefaults.csproj" />
     <ProjectReference Include="..\ESoft.Cart.Application\ESoft.Cart.Application.csproj" />
     <ProjectReference Include="..\ESoft.Cart.Domain\ESoft.Cart.Domain.csproj" />
     <ProjectReference Include="..\ESoft.Cart.Infrastructure\ESoft.Cart.Infrastructure.csproj" />

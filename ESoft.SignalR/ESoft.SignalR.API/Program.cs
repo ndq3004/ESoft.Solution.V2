@@ -2,9 +2,10 @@ using Esoft.Core.Api;
 using Esoft.Core.Security;
 using ESoft.SignalR.API;
 using Microsoft.AspNetCore.Builder;
+using ESoft.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Logging.AddEsoftStructuredLogging();
+builder.AddESoftServiceDefaults();
 // Add services to the container.
 
 builder.Services.AddControllersWithViews();
@@ -45,6 +46,7 @@ app.UseWebSockets();
 
 app.UseRouting();
 app.UseAuthentication();
+app.UseEsoftRateLimiting();
 app.UseAuthorization();
 
 app.MapHub<ChatHub>("/chatHub");
@@ -62,6 +64,6 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.MapControllers();
-app.MapEsoftOperationalEndpoints();
+app.MapESoftDefaultEndpoints();
 
 app.Run();

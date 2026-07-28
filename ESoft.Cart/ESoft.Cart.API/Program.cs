@@ -3,9 +3,10 @@ using Esoft.Core.Security;
 using ESoft.Cart.Application;
 using ESoft.Cart.Domain;
 using ESoft.Cart.Infrastructure;
+using ESoft.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Logging.AddEsoftStructuredLogging();
+builder.AddESoftServiceDefaults();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -15,10 +16,7 @@ builder.Services.AddEsoftSecurity(builder.Configuration);
 builder.Services.AddSingleton<ICartRepository, InMemoryCartRepository>();
 builder.Services.AddHttpClient<ICartProductQuoteProvider, HttpCartProductQuoteProvider>(client =>
 {
-    client.BaseAddress = new Uri(
-        builder.Configuration["Services:Products"]
-        ?? throw new InvalidOperationException("Services:Products is required."));
-    client.Timeout = TimeSpan.FromSeconds(5);
+    client.BaseAddress = builder.Configuration.GetESoftServiceUri("Products");
 });
 builder.Services.AddScoped<CartService>();
 
@@ -31,7 +29,8 @@ if (app.Environment.IsDevelopment())
 }
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseEsoftRateLimiting();
 app.UseAuthorization();
 app.MapControllers();
-app.MapEsoftOperationalEndpoints();
+app.MapESoftDefaultEndpoints();
 app.Run();

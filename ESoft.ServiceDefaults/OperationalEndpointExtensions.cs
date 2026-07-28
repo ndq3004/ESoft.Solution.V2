@@ -4,11 +4,11 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace Esoft.Core.Api;
+namespace ESoft.ServiceDefaults;
 
 public static class OperationalEndpointExtensions
 {
-    public static WebApplication MapEsoftOperationalEndpoints(this WebApplication app)
+    public static WebApplication MapESoftDefaultEndpoints(this WebApplication app)
     {
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {

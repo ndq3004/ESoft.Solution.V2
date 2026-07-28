@@ -48,14 +48,21 @@ The following foundation features shall be completed before, or as the first ena
 
 **Done when:** A clean checkout builds and tests in automation; deployed services expose meaningful readiness and diagnostics without leaking sensitive data; operators can trace an order across services and identify/replay a failed workflow; privileged and financial changes are auditable; and dependency/security checks have no unresolved high-severity findings.
 
+### P7. Aspire-compatible service defaults without AppHost
+
+**Scope:** Establish a shared `ESoft.ServiceDefaults` library that adopts the applicable .NET Aspire conventions for OpenTelemetry, health endpoints, service discovery, and resilient service-to-service HTTP communication without creating or requiring an Aspire AppHost. Services shall remain independently runnable from the CLI, IDE, tests, Docker Compose, CI, and the selected production orchestrator. Keep API-specific behavior such as Problem Details, security headers, audit abstractions, and authorization helpers in `Esoft.Core`; move host-level observability, health, discovery, and HTTP resilience into Service Defaults. Apply standard timeout, bounded retry with backoff, circuit-breaker, connection lifetime, and telemetry policies through `Microsoft.Extensions.Http.Resilience`/Polly, with stricter idempotency-aware rules for financial and state-changing operations. Correct the HTTP pipeline so authenticated requests are rate-limited by stable customer identity and anonymous requests by client IP.
+
+**Done when:** No production project references `Aspire.Hosting` or requires an AppHost to start; every executable service applies the shared defaults and can still start independently; service endpoints can be supplied by normal configuration or a discovery provider; outgoing HTTP calls have observable timeout/retry/circuit-breaker behavior without retrying unsafe operations blindly; rate limiting executes after authentication and before authorization so customer quotas are isolated while anonymous quotas remain IP-based; health and telemetry behavior remains compatible with P6; and automated tests cover independent startup, service resolution, trace propagation, retry/timeout/circuit-breaker behavior, customer/IP quota isolation, and `429 Too Many Requests`.
+
 ### Recommended prerequisite sequence
 
 1. Complete P1 and the shared portions of P5 to settle ownership, identifiers, contracts, and calculation rules.
 2. Implement P2 and P3 so subsequent features are durable and access-controlled from their first release.
 3. Implement P4 before connecting checkout to live inventory, payment, and shipping workflows.
 4. Establish P6 alongside P1-P4 and require its completion before a production release.
+5. Establish P7 after P6 to consolidate host-level defaults and resilient service communication; P7 is required before a production release but does not require an Aspire AppHost.
 
-Feature 1 may begin after P1 and the product/variant portions of P5 are agreed. Features 2, 3, and 5 may then proceed against stable catalog and identity contracts. Features 4, 6, and 9 require P2-P5 to be complete because they move inventory and money. Features 7, 8, and 10 require P2, P3, and the relevant audit/observability portions of P6.
+Feature 1 may begin after P1 and the product/variant portions of P5 are agreed. Features 2, 3, and 5 may then proceed against stable catalog and identity contracts. Features 4, 6, and 9 require P2-P5 to be complete because they move inventory and money. Features 7, 8, and 10 require P2, P3, and the relevant audit/observability portions of P6. P7 standardizes runtime integration and resilience for all features and must be complete before production release.
 
 ## Service ownership and current implementation
 

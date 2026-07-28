@@ -4,9 +4,10 @@ using ESoft.Identity.Application;
 using ESoft.Identity.Domain;
 using ESoft.Identity.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using ESoft.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Logging.AddEsoftStructuredLogging();
+builder.AddESoftServiceDefaults();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -29,7 +30,8 @@ if (app.Environment.IsDevelopment())
 }
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseEsoftRateLimiting();
 app.UseAuthorization();
 app.MapControllers();
-app.MapEsoftOperationalEndpoints();
+app.MapESoftDefaultEndpoints();
 app.Run();

@@ -3,8 +3,10 @@ using ESoft.Payments.Service.Domain;
 using ESoft.Payments.Service.Infrastructure;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using ESoft.ServiceDefaults;
 
 var builder = Host.CreateApplicationBuilder(args);
+builder.AddESoftServiceDefaults();
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
 builder.Services.AddDbContext<PaymentsDbContext>(options =>

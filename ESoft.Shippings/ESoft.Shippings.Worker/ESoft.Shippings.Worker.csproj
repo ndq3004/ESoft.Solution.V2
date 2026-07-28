@@ -19,5 +19,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\ESoft.Contracts\ESoft.Contracts.csproj" />
+    <ProjectReference Include="..\..\ESoft.ServiceDefaults\ESoft.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>

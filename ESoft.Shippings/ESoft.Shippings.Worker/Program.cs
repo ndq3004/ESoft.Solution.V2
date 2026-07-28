@@ -3,8 +3,10 @@ using ESoft.Shippings.Worker.Domain;
 using ESoft.Shippings.Worker.Infrastructure;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using ESoft.ServiceDefaults;
 
 var builder = Host.CreateApplicationBuilder(args);
+builder.AddESoftServiceDefaults();
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
 builder.Services.AddDbContext<ShippingDbContext>(options =>

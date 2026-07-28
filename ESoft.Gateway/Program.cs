@@ -1,8 +1,9 @@
 using Esoft.Core.Api;
 using Esoft.Core.Security;
+using ESoft.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Logging.AddEsoftStructuredLogging();
+builder.AddESoftServiceDefaults();
 builder.Services.AddEsoftApiFoundation(builder.Configuration);
 builder.Services.AddEsoftSecurity(builder.Configuration);
 builder.Services.AddHealthChecks();
@@ -15,8 +16,9 @@ var app = builder.Build();
 app.UseEsoftApiFoundation();
 app.UseCors("WebClient");
 app.UseAuthentication();
+app.UseEsoftRateLimiting();
 app.UseAuthorization();
-app.MapEsoftOperationalEndpoints();
+app.MapESoftDefaultEndpoints();
 app.MapReverseProxy();
 app.Run();
 
