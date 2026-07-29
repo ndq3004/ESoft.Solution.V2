@@ -49,3 +49,51 @@ Docker Compose remains available as a local infrastructure fallback. AppHost
 uses dynamically assigned host ports, so it can avoid fixed-port collisions;
 running duplicate dependency stacks is still discouraged because it makes local
 diagnostics and data ownership confusing.
+
+## Shared local authentication
+
+When services run through AppHost, configure authentication once in
+`ESoft.AppHost/appsettings.json` under `AppHost:SharedSecurity`:
+
+```json
+{
+  "AppHost": {
+    "SharedSecurity": {
+      "Authentication": {
+        "Authority": "https://login.microsoftonline.com/<tenant-id>/v2.0",
+        "Issuer": "https://login.microsoftonline.com/<tenant-id>/v2.0",
+        "Audience": "api://<api-client-id>",
+        "RequireHttpsMetadata": true,
+        "ClockSkewSeconds": 60
+      },
+      "Authorization": {
+        "Mode": "Local",
+        "PolicyVersion": "p3.1-local-v1",
+        "CacheDurationSeconds": 0
+      }
+    }
+  }
+}
+```
+
+AppHost supplies these values to Gateway and every API as environment
+variables. A service-specific value can override a shared value:
+
+```json
+{
+  "AppHost": {
+    "Services": {
+      "Orders": {
+        "Authentication": {
+          "Audience": "api://esoft-orders"
+        }
+      }
+    }
+  }
+}
+```
+
+The override order is `AppHost:Services:<Service>` first, then
+`AppHost:SharedSecurity`. AppHost environment values take precedence over each
+service's `appsettings.json`. When a service runs independently, its normal
+configuration providers remain unchanged.

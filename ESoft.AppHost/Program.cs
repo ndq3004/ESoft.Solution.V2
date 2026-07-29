@@ -5,14 +5,17 @@ var profile = builder.Configuration["AppHost:Profile"] ?? "Core";
 var runFullSystem = profile.Equals("Full", StringComparison.OrdinalIgnoreCase);
 
 var products = builder.AddProject<Projects.ESoft_Products_API>("products")
+    .WithSharedSecurityConfiguration(builder.Configuration, "Products")
     .WithExternalHttpEndpoints();
 
 var cart = builder.AddProject<Projects.ESoft_Cart_API>("cart")
+    .WithSharedSecurityConfiguration(builder.Configuration, "Cart")
     .WithExternalHttpEndpoints()
     .WithReference(products)
     .WithEnvironment("Services__Products", products.GetEndpoint("http"));
 
 var gateway = builder.AddProject<Projects.ESoft_Gateway>("gateway")
+    .WithSharedSecurityConfiguration(builder.Configuration, "Gateway")
     .WithExternalHttpEndpoints()
     .WithReference(products)
     .WithReference(cart)
@@ -53,19 +56,26 @@ static void AddFullSystem(
         .WithDataVolume();
 
     var identity = builder.AddProject<Projects.ESoft_Identity_API>("identity")
+        .WithSharedSecurityConfiguration(builder.Configuration, "Identity")
         .WithExternalHttpEndpoints();
     var crm = builder.AddProject<Projects.ESoft_CRM_API>("crm")
+        .WithSharedSecurityConfiguration(builder.Configuration, "CRM")
         .WithExternalHttpEndpoints();
     var promotions = builder.AddProject<Projects.ESoft_Promotions_API>("promotions")
+        .WithSharedSecurityConfiguration(builder.Configuration, "Promotions")
         .WithExternalHttpEndpoints();
     var search = builder.AddProject<Projects.ESoft_Search_API>("search")
+        .WithSharedSecurityConfiguration(builder.Configuration, "Search")
         .WithExternalHttpEndpoints();
     var notifications = builder.AddProject<Projects.ESoft_Notifications_API>("notifications")
+        .WithSharedSecurityConfiguration(builder.Configuration, "Notifications")
         .WithExternalHttpEndpoints();
     var signalr = builder.AddProject<Projects.ESoft_SignalR_API>("signalr")
+        .WithSharedSecurityConfiguration(builder.Configuration, "SignalR")
         .WithExternalHttpEndpoints();
 
     var orders = builder.AddProject<Projects.ESoft_Orders_API>("orders")
+        .WithSharedSecurityConfiguration(builder.Configuration, "Orders")
         .WithExternalHttpEndpoints()
         .WithReference(ordersDatabase)
         .WithReference(rabbitmq)

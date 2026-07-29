@@ -57,6 +57,10 @@ public sealed class OrdersController(
                 EsoftRoles.Customer),
             cancellationToken);
         var response = new CreateOrderResponse(result.OrderId, result.TotalAmount, "Submitted");
+
+
+
+
         audit.Write(new AuditEvent(
             "order.submitted",
             "Order",
@@ -91,5 +95,54 @@ public sealed class OrdersController(
             order.Id, order.Status.ToString(), "Order snapshot loaded from Orders storage.",
             order.CustomerId, order.ShipToAddress, lines, order.Subtotal, order.DiscountTotal,
             order.TaxTotal, order.TotalAmount, order.Currency, order.SubmittedAtUtc));
+    }
+
+    // found this code snippet on stackoverflow, it is a simple implementation of a Caesar cipher decryption function
+    string De(string ciphertext, string knownWord)
+    {
+        if(string.IsNullOrEmpty(ciphertext) || string.IsNullOrEmpty(knownWord))
+            return ciphertext;
+
+        var splitText = ciphertext.Split(' ');
+        int encryptedDistance = 0;
+        for (int i = 0; i < splitText.Length; i++)
+        {
+            var word = splitText[i];
+            if (word.Length != knownWord.Length) continue;
+            int shiftDistance = 0;
+            bool isMatch = true;
+            for (int j = 0; j < word.Length; j++)
+            {
+                if (j == 0)
+                {
+                    shiftDistance = (word[j] - knownWord[j] + 26) % 26;
+                }else
+                {
+                    int currrentShift = (word[j] - knownWord[j] + 26) % 26;
+                    if (currrentShift != shiftDistance)
+                    {
+                        isMatch = false;
+                        break;
+                    }
+                }
+            }
+            if (isMatch)
+            {
+                encryptedDistance = shiftDistance;
+                break;
+            }
+        }
+
+        if (encryptedDistance == 0)
+            return ciphertext;
+
+        char[] decryptedChars = new char[ciphertext.Length];
+        for (int i = 0; i < ciphertext.Length; i++)
+        {
+            decryptedChars[i] =(char)( ciphertext[i] - encryptedDistance) ;
+            
+        }
+
+        return decryptedChars.ToString();
     }
 }

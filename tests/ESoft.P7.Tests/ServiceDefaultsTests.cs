@@ -134,6 +134,29 @@ public sealed class ServiceDefaultsTests
     }
 
     [Fact]
+    public void AppHostCentralizesLocalSecurityConfigurationForEveryApi()
+    {
+        var root = SolutionRoot();
+        var appHostProgram = File.ReadAllText(Path.Combine(root, "ESoft.AppHost", "Program.cs"));
+        var appHostSettings = File.ReadAllText(Path.Combine(root, "ESoft.AppHost", "appsettings.json"));
+        var apiNames = new[]
+        {
+            "Gateway", "Products", "Cart", "Orders", "Identity",
+            "CRM", "Promotions", "Search", "Notifications", "SignalR"
+        };
+
+        Assert.Contains("\"SharedSecurity\"", appHostSettings, StringComparison.Ordinal);
+        Assert.Contains("\"Authentication\"", appHostSettings, StringComparison.Ordinal);
+        foreach (var apiName in apiNames)
+        {
+            Assert.Contains(
+                $".WithSharedSecurityConfiguration(builder.Configuration, \"{apiName}\")",
+                appHostProgram,
+                StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public async Task ProductsStartsWithoutAppHostAndExposesDefaultHealthEndpoints()
     {
         await using var factory = new WebApplicationFactory<Program>()
