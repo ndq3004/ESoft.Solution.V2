@@ -94,7 +94,7 @@ The service named as authoritative owner controls writes and the canonical recor
 
 **Title:** Product Catalog Management
 
-**Description:** The platform shall provide a centralized catalog where authorized administrators can create, update, publish, unpublish, and categorize products. Each product shall support a unique SKU, name, description, category, brand, price, images, attributes, variants, inventory status, and active status. Customers shall only see products and variants that are active and available for sale.
+**Description:** The platform shall provide a centralized catalog where authorized administrators can create, update, publish, unpublish, and categorize products. A product shall contain one or more variants. Each sellable variant shall have a unique SKU and may define variant-specific attributes, price, images, inventory status, and active status. A product without customer-selectable options shall use a single default variant. Customers shall only see products and variants that are active and available for sale.
 
 **Owner:** `ESoft.Products`  
 **Priority:** P0 - Must have  
@@ -102,7 +102,7 @@ The service named as authoritative owner controls writes and the canonical recor
 
 **Acceptance criteria:**
 
-- An authorized catalog administrator can create and update products and variants with unique SKU validation.
+- An authorized catalog administrator can create and update products and variants, and the system enforces a unique SKU for every sellable variant.
 - Publishing rules prevent incomplete or invalid products from becoming customer-visible.
 - Public catalog responses contain only active, sellable products and expose price and availability from their authoritative sources.
 - Catalog changes publish versioned events that allow Search and other read models to update idempotently.

@@ -1014,7 +1014,457 @@ Audit current state
 → update shared knowledge
 ```
 
-## 14. Conclusion
+## 14. End-to-End Usage
+
+This section describes the normal operating workflow after Superpowers, Spec Kit, `AGENTS.md`, the constitution, and shared project knowledge have all been set up.
+
+### 14.1. Usage Preconditions
+
+Before starting a ticket, verify:
+
+- the ticket can be read by the agent;
+- `AGENTS.md` defines knowledge routing and workflow ownership;
+- `.specify/memory/constitution.md` exists and is current;
+- canonical project documents have been identified;
+- the repository has a clean or understood Git state;
+- the ticket has sufficient business context or can be clarified;
+- the correct Spec Kit and Superpowers skills are available.
+
+The prompt does not need to repeat stable project rules when those rules already exist in `AGENTS.md`, the constitution, and canonical documentation.
+
+### 14.2. Ticket Definition of Ready
+
+A feature ticket should contain or link to:
+
+- a business objective;
+- scope;
+- explicit out-of-scope items when relevant;
+- acceptance criteria;
+- dependencies and prerequisites;
+- the affected bounded context or service;
+- links to applicable requirements and architecture documents;
+- approved decisions;
+- known unresolved questions.
+
+A ticket is an entry point into project knowledge, not the sole source of truth.
+
+If the ticket is incomplete, `speckit-clarify` must resolve material ambiguity before planning. The agent must not invent ownership, security, money, contract, persistence, or rollout decisions.
+
+### 14.3. Choose the Workflow
+
+Use the smallest workflow proportional to the task:
+
+| Ticket type | Recommended workflow |
+|---|---|
+| Documentation-only change | Read context → edit → verify links and consistency |
+| Small, well-scoped bug | Superpowers systematic debugging → regression test → minimal fix → verification |
+| Small implementation with clear requirements | Relevant context → Superpowers TDD → review → verification |
+| New feature or meaningful behavior change | Spec Kit specification workflow → approval → Superpowers implementation workflow |
+| Public contract, Saga, persistence, security, or multi-service change | Full Spec Kit workflow → explicit approval gates → full Superpowers implementation and verification |
+
+Do not require Spec Kit for every typo or local bug. Do not skip specification and planning for a high-risk cross-service feature.
+
+### 14.4. End-to-End Feature Workflow
+
+The normal feature lifecycle is:
+
+```text
+Ticket
+  ↓
+Read AGENTS.md + constitution + linked knowledge
+  ↓
+speckit-specify
+  ↓
+speckit-clarify
+  ↓
+Specification approval
+  ↓
+speckit-plan
+  ↓
+Plan approval
+  ↓
+speckit-tasks
+  ↓
+speckit-analyze
+  ↓
+Artifact approval
+  ↓
+Superpowers implementation + TDD
+  ↓
+Systematic debugging when needed
+  ↓
+Code review
+  ↓
+Verification before completion
+  ↓
+Documentation update + branch/PR completion
+```
+
+Each approval gate has a distinct purpose:
+
+1. **Specification approval** confirms what and why.
+2. **Plan approval** confirms architecture and implementation direction.
+3. **Task approval** confirms decomposition, dependencies, and verification.
+4. **Completion approval** confirms evidence that the implementation satisfies the specification.
+
+### 14.5. Phase 1 — Create the Specification
+
+For GitHub:
+
+```text
+Use the Spec Kit `speckit-specify` skill to create the feature specification
+for GitHub issue #123.
+
+Read the complete issue, comments, linked artifacts, `AGENTS.md`, the project
+constitution, relevant canonical documentation, and the current implementation.
+
+Treat the issue as feature input, not as the sole source of project truth.
+Verify prerequisites and consistency with the current implementation. Record
+material gaps, conflicts, assumptions, and unresolved decisions. Ask for
+clarification when a decision cannot safely be inferred.
+
+Create the specification only. Do not modify production code, create an
+implementation plan, or invoke a competing Superpowers planning workflow.
+```
+
+For Azure DevOps:
+
+```text
+Use the Spec Kit `speckit-specify` skill to create the feature specification
+for Azure DevOps work item AB#123.
+
+Read the complete work item, discussion, parent and dependency links,
+attachments, linked artifacts, `AGENTS.md`, the project constitution, relevant
+canonical documentation, and the current implementation.
+
+Verify prerequisites and consistency. Record missing requirements, conflicts,
+assumptions, and unresolved decisions instead of inventing them.
+
+Create the specification only. Do not modify production code or create an
+implementation plan in this phase.
+```
+
+When a ticket maps to an existing requirement:
+
+```text
+Use the Spec Kit `speckit-specify` skill for GitHub issue #123.
+
+The issue maps to Feature 1 in `Requirements.md`. Read the issue, that feature,
+its applicable prerequisites, `AGENTS.md`, the constitution, relevant canonical
+documentation, and the current implementation.
+
+Create the specification only. Report prerequisite gaps and unresolved
+decisions; do not modify production code.
+```
+
+After `speckit-specify`, run clarification:
+
+```text
+Use the Spec Kit `speckit-clarify` skill on the active specification.
+
+Read existing project knowledge and code before asking questions. Resolve only
+material ambiguity. Do not ask questions already answered by an authoritative
+artifact. Present user decisions one at a time, record approved answers in the
+specification, and do not modify production code.
+```
+
+Specification approval checklist:
+
+- the business objective is explicit;
+- scope and out-of-scope are clear;
+- prerequisites are satisfied or recorded;
+- acceptance scenarios are measurable;
+- ownership boundaries are not ambiguous;
+- material assumptions are visible;
+- non-functional requirements are included where applicable;
+- no premature implementation plan was added.
+
+### 14.6. Phase 2 — Create and Validate the Plan
+
+After specification approval:
+
+```text
+Use the Spec Kit `speckit-plan` skill for the approved specification associated
+with GitHub issue #123.
+
+Read `AGENTS.md`, the constitution, the complete approved specification,
+referenced canonical documentation, and the current implementation.
+
+Create one authoritative technical plan that preserves service ownership,
+architecture boundaries, compatibility, security, persistence, observability,
+testing, migration, rollout, rollback, and documentation requirements as
+applicable.
+
+Identify exact existing or proposed repository paths. Report blockers when an
+approved requirement depends on a missing prerequisite. Do not create a
+Superpowers plan and do not modify production code.
+```
+
+Plan approval checklist:
+
+- the design satisfies every acceptance criterion;
+- service and data ownership are explicit;
+- dependencies point in the correct direction;
+- public contracts and compatibility are addressed;
+- persistence and concurrency are addressed;
+- security and authorization are addressed;
+- tests and verification are planned;
+- rollout, rollback, and documentation impacts are included;
+- speculative or unnecessary architecture has been removed.
+
+### 14.7. Phase 3 — Generate Tasks and Analyze Artifacts
+
+Generate tasks:
+
+```text
+Use the Spec Kit `speckit-tasks` skill for GitHub issue #123.
+
+Generate tasks only from the approved specification and plan. Each task must
+include an exact file path, the requirement it satisfies, dependencies, the
+test or verification to perform, and a parallel marker only when the work is
+truly independent.
+
+Order behavioral work as RED → GREEN → REFACTOR. Include required contract,
+migration, authorization, integration, documentation, and final verification
+tasks. Do not implement yet.
+```
+
+Analyze consistency:
+
+```text
+Use the Spec Kit `speckit-analyze` skill for GitHub issue #123.
+
+Check the specification, plan, and tasks for requirement coverage,
+contradictions, missing prerequisites, duplicated ownership, architecture
+violations, missing tests, missing operational work, and over-engineering.
+
+Correct problems in the artifact that owns them, then rerun analysis until no
+material issue remains. Do not modify production code.
+```
+
+Artifact approval checklist:
+
+- every acceptance criterion maps to one or more tasks;
+- every task maps to an approved requirement or enabling prerequisite;
+- dependencies are ordered correctly;
+- test tasks precede behavioral implementation;
+- verification commands are concrete;
+- no second specification or plan exists;
+- analysis has no unresolved material findings.
+
+### 14.8. Phase 4 — Implement with Superpowers
+
+After all Spec Kit artifacts are approved:
+
+```text
+Implement the approved Spec Kit artifacts for GitHub issue #123 using the
+applicable Superpowers execution, test-driven-development,
+systematic-debugging, code-review, and verification-before-completion skills.
+
+Before modifying code, read `AGENTS.md`, the constitution, the complete
+`spec.md`, `plan.md`, `tasks.md`, and all referenced canonical documents.
+
+Artifact ownership:
+
+- Spec Kit `spec.md` is the authoritative requirement.
+- Spec Kit `plan.md` is the authoritative technical plan.
+- Spec Kit `tasks.md` is the authoritative task breakdown.
+- Do not invoke Superpowers brainstorming or writing-plans.
+- Do not create competing specification or plan documents.
+
+Execute tasks in dependency order. For behavioral changes, follow
+RED → GREEN → REFACTOR and record actual test results. Use
+systematic-debugging to establish root cause before changing production code
+for unexpected failures.
+
+Stop and report a blocker if the implementation contradicts an approved
+artifact. Propose a change to the artifact that owns the decision instead of
+silently deviating from it.
+
+Before claiming completion, review the implementation against every acceptance
+criterion and use verification-before-completion.
+
+The final report must include completed task identifiers, acceptance criteria
+satisfied, files changed, migrations or contract changes, exact verification
+commands and results, unverified runtime dependencies, known limitations, and
+follow-up work.
+```
+
+During implementation:
+
+- use a clean branch or worktree;
+- preserve unrelated user changes;
+- mark task progress against `tasks.md`;
+- write the failing test before behavioral production code;
+- make the smallest change that satisfies the approved artifact;
+- review specification compliance before code quality;
+- update canonical documentation when long-lived behavior changes;
+- never mark an acceptance criterion complete without evidence.
+
+### 14.9. Phase 5 — Review and Verification
+
+Review prompt:
+
+```text
+Use the appropriate Superpowers code-review skill to review the implementation
+for GitHub issue #123 against the approved `spec.md`, `plan.md`, and `tasks.md`.
+
+First review specification compliance, then code quality. Report findings by
+severity with exact file and line references. Treat missing acceptance
+criteria, security defects, data corruption risks, contract breaks, and
+unverified migrations as blocking issues.
+```
+
+Verification prompt:
+
+```text
+Use the Superpowers `verification-before-completion` skill for GitHub issue
+#123.
+
+Map every acceptance criterion to current evidence. Run the relevant targeted
+tests, builds, contract checks, migration checks, integration tests, and
+runtime smoke tests required by the approved plan.
+
+Report exact commands and actual results. Clearly identify anything that could
+not be verified. Do not claim completion while a required acceptance criterion
+or blocking review finding remains unresolved.
+```
+
+Completion criteria:
+
+- all approved acceptance criteria have evidence;
+- required tests and builds pass;
+- blocking review findings are resolved;
+- migrations and contracts are validated when applicable;
+- canonical documentation is updated;
+- remaining limitations are explicit;
+- the branch or PR accurately describes the delivered scope.
+
+### 14.10. Small-Bug Workflow
+
+For a small, well-scoped bug:
+
+```text
+Use the appropriate Superpowers systematic-debugging,
+test-driven-development, and verification-before-completion skills for GitHub
+issue #456.
+
+Read the issue, `AGENTS.md`, relevant canonical documentation, current code,
+and tests. Establish the root cause before modifying production code. Add a
+failing regression test, implement the smallest valid fix, run relevant
+verification, and report exact results.
+
+Do not create Spec Kit artifacts unless the fix changes an approved
+requirement, public contract, architecture decision, or has broader scope than
+the ticket indicates.
+```
+
+Escalate the bug into the full Spec Kit workflow when investigation reveals:
+
+- unclear intended behavior;
+- a public contract change;
+- a data migration;
+- a security or authorization redesign;
+- cross-service behavior;
+- multiple reasonable product decisions;
+- scope substantially larger than the ticket.
+
+### 14.11. Minimal Daily Prompts
+
+Once project routing is reliable, daily prompts can remain short.
+
+Start specification:
+
+```text
+Use `speckit-specify` for GitHub issue #123.
+```
+
+Clarify:
+
+```text
+Use `speckit-clarify` for the active specification associated with GitHub
+issue #123. Do not implement.
+```
+
+Plan:
+
+```text
+Use `speckit-plan` for the approved specification associated with GitHub
+issue #123. Do not implement.
+```
+
+Tasks and analysis:
+
+```text
+Use `speckit-tasks`, then `speckit-analyze`, for GitHub issue #123.
+Do not implement yet.
+```
+
+Implement:
+
+```text
+Implement the approved Spec Kit artifacts for GitHub issue #123 using the
+applicable Superpowers implementation, TDD, debugging, review, and verification
+skills. Do not create a competing specification or plan.
+```
+
+Short prompts are safe only when:
+
+- ticket access works;
+- `AGENTS.md` routes the agent correctly;
+- the constitution is current;
+- canonical documents are discoverable;
+- the ticket meets the Definition of Ready;
+- approval gates are still respected.
+
+### 14.12. Recommended `AGENTS.md` Ticket Rules
+
+Add the following policy to `AGENTS.md`:
+
+```md
+## Ticket-driven workflow
+
+When a task references a GitHub issue or Azure DevOps work item:
+
+1. Read the complete ticket, comments, parent item, dependencies, attachments,
+   and linked artifacts available to the agent.
+2. Map the ticket to the relevant requirement or feature document.
+3. Read the constitution and canonical documents relevant to the affected
+   bounded context.
+4. Inspect the current implementation and tests before producing artifacts.
+5. Treat the ticket as feature input, not as the sole source of project truth.
+6. Report conflicts between the ticket, canonical documentation, and code.
+7. Do not invent material business or ownership decisions.
+8. Use clarification when a decision cannot safely be inferred.
+9. Keep feature-specific requirements in the Spec Kit artifacts.
+10. Do not duplicate shared project knowledge in the feature specification.
+
+## Workflow selection
+
+For a new feature ticket:
+
+1. `speckit-specify`
+2. `speckit-clarify`
+3. user approval
+4. `speckit-plan`
+5. user approval
+6. `speckit-tasks`
+7. `speckit-analyze`
+8. artifact approval
+9. Superpowers implementation, TDD, review, and verification
+
+For a small bug ticket:
+
+1. Superpowers systematic debugging
+2. regression test
+3. minimal fix
+4. verification before completion
+
+Do not require Spec Kit for a small, well-scoped bug unless it changes an
+approved requirement or public contract.
+```
+
+## 15. Conclusion
 
 Superpowers and Spec Kit can work effectively together when all agents and skills:
 
