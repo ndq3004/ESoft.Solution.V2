@@ -30,8 +30,38 @@ if (runFullSystem)
 {
     AddFullSystem(builder, products, gateway);
 }
+else
+{
+    AddCoreDependencies(builder, products);
+}
 
 builder.Build().Run();
+
+static void AddCoreDependencies(
+    IDistributedApplicationBuilder builder,
+    IResourceBuilder<ProjectResource> products)
+{
+    var sql = builder.AddSqlServer("sqlserver")
+        .WithDataVolume();
+    var productsDatabase = sql.AddDatabase("Products");
+    var rabbitmqUser = builder.AddParameter("rabbitmq-user", secret: true);
+    var rabbitmqPassword = builder.AddParameter("rabbitmq-password", secret: true);
+    var rabbitmq = builder.AddRabbitMQ(
+            "rabbitmq",
+            rabbitmqUser,
+            rabbitmqPassword)
+        .WithManagementPlugin();
+
+    products
+        .WithReference(productsDatabase)
+        .WithReference(rabbitmq)
+        .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
+        .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
+        .WithEnvironment("RabbitMq__Username", rabbitmqUser)
+        .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
+        .WaitFor(productsDatabase)
+        .WaitFor(rabbitmq);
+}
 
 static void AddFullSystem(
     IDistributedApplicationBuilder builder,
@@ -40,6 +70,7 @@ static void AddFullSystem(
 {
     var sql = builder.AddSqlServer("sqlserver")
         .WithDataVolume();
+    var productsDatabase = sql.AddDatabase("Products");
     var ordersDatabase = sql.AddDatabase("Orders");
     var paymentsDatabase = sql.AddDatabase("Payments");
     var inventoryDatabase = sql.AddDatabase("Inventory");
@@ -66,7 +97,13 @@ static void AddFullSystem(
         .WithExternalHttpEndpoints();
     var search = builder.AddProject<Projects.ESoft_Search_API>("search")
         .WithSharedSecurityConfiguration(builder.Configuration, "Search")
-        .WithExternalHttpEndpoints();
+        .WithExternalHttpEndpoints()
+        .WithReference(rabbitmq)
+        .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
+        .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
+        .WithEnvironment("RabbitMq__Username", rabbitmqUser)
+        .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
+        .WaitFor(rabbitmq);
     var notifications = builder.AddProject<Projects.ESoft_Notifications_API>("notifications")
         .WithSharedSecurityConfiguration(builder.Configuration, "Notifications")
         .WithExternalHttpEndpoints();
@@ -86,6 +123,16 @@ static void AddFullSystem(
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
         .WithEnvironment("Services__Products", products.GetEndpoint("http"))
         .WaitFor(ordersDatabase)
+        .WaitFor(rabbitmq);
+
+    products
+        .WithReference(productsDatabase)
+        .WithReference(rabbitmq)
+        .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
+        .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
+        .WithEnvironment("RabbitMq__Username", rabbitmqUser)
+        .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
+        .WaitFor(productsDatabase)
         .WaitFor(rabbitmq);
 
     builder.AddProject<Projects.ESoft_Payments_Service>("payments")

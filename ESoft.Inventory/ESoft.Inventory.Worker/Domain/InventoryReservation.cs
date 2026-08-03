@@ -40,13 +40,31 @@ public sealed class StockItem
     public string Sku { get; private set; } = null!;
     public int OnHandQuantity { get; private set; }
     public int ReservedQuantity { get; private set; }
-    public int AvailableQuantity => OnHandQuantity - ReservedQuantity;
+    public int AvailableToSell => OnHandQuantity - ReservedQuantity;
+    public int AvailableQuantity => AvailableToSell;
     public DateTimeOffset UpdatedAtUtc { get; private set; }
+    public long AvailabilityVersion { get; private set; } = 1;
     public long ConcurrencyVersion { get; private set; } = 1;
+    public void SetOnHandQuantity(int quantity)
+    {
+        if (quantity < ReservedQuantity)
+            throw new InvalidOperationException("On-hand quantity cannot be less than reserved quantity.");
+        if (quantity == OnHandQuantity)
+            return;
+        OnHandQuantity = quantity;
+        Changed();
+    }
     public void Reserve(int quantity)
-    { if (quantity <= 0 || AvailableQuantity < quantity) throw new InvalidOperationException($"Insufficient inventory for SKU '{Sku}'."); ReservedQuantity += quantity; UpdatedAtUtc = DateTimeOffset.UtcNow; ConcurrencyVersion++; }
+    { if (quantity <= 0 || AvailableToSell < quantity) throw new InvalidOperationException($"Insufficient inventory for SKU '{Sku}'."); ReservedQuantity += quantity; Changed(); }
     public void Release(int quantity)
-    { if (quantity <= 0 || ReservedQuantity < quantity) throw new InvalidOperationException($"Cannot release {quantity} units for SKU '{Sku}'."); ReservedQuantity -= quantity; UpdatedAtUtc = DateTimeOffset.UtcNow; ConcurrencyVersion++; }
+    { if (quantity <= 0 || ReservedQuantity < quantity) throw new InvalidOperationException($"Cannot release {quantity} units for SKU '{Sku}'."); ReservedQuantity -= quantity; Changed(); }
+
+    private void Changed()
+    {
+        UpdatedAtUtc = DateTimeOffset.UtcNow;
+        AvailabilityVersion++;
+        ConcurrencyVersion++;
+    }
 }
 
 public sealed class InventoryMovement

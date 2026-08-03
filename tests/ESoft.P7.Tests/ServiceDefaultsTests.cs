@@ -2,13 +2,18 @@ using System.Net;
 using System.Security.Claims;
 using Esoft.Core.Api;
 using Esoft.Core.Security;
+using ESoft.Products.Infrastructure.Persistence;
 using ESoft.ServiceDefaults;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
@@ -159,10 +164,25 @@ public sealed class ServiceDefaultsTests
     [Fact]
     public async Task ProductsStartsWithoutAppHostAndExposesDefaultHealthEndpoints()
     {
+        const string connectionString = "Data Source=P7IndependentProducts;Mode=Memory;Cache=Shared";
+        await using var keepAlive = new SqliteConnection(connectionString);
+        await keepAlive.OpenAsync();
+        await using (var db = new ProductsDbContext(
+                         new DbContextOptionsBuilder<ProductsDbContext>().UseSqlite(connectionString).Options))
+            await db.Database.EnsureCreatedAsync();
+
         await using var factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder => builder
-                .UseEnvironment("Production")
-                .ConfigureLogging(logging => logging.ClearProviders()));
+                .UseEnvironment("Testing")
+                .UseSetting("Messaging:Transport", "InMemory")
+                .ConfigureLogging(logging => logging.ClearProviders())
+                .ConfigureServices(services =>
+                {
+                    services.RemoveAll<DbContextOptions<ProductsDbContext>>();
+                    services.RemoveAll<IDbContextOptionsConfiguration<ProductsDbContext>>();
+                    services.RemoveAll<ProductsDbContext>();
+                    services.AddDbContext<ProductsDbContext>(options => options.UseSqlite(connectionString));
+                }));
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")

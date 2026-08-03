@@ -129,6 +129,9 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<long>("AvailabilityVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<long>("ConcurrencyVersion")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
@@ -173,6 +176,7 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000001"),
+                            AvailabilityVersion = 1L,
                             ConcurrencyVersion = 1L,
                             OnHandQuantity = 100,
                             ProductId = new Guid("6e19c91b-b5d6-4940-a3b9-a3bd25d370c1"),
@@ -184,6 +188,7 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000002"),
+                            AvailabilityVersion = 1L,
                             ConcurrencyVersion = 1L,
                             OnHandQuantity = 100,
                             ProductId = new Guid("f3941d9f-6d1a-424b-b587-d5f7271cc1ba"),
@@ -195,6 +200,7 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000003"),
+                            AvailabilityVersion = 1L,
                             ConcurrencyVersion = 1L,
                             OnHandQuantity = 100,
                             ProductId = new Guid("11e7b71e-4b7b-4ce4-b678-9ddf38f3d03f"),
@@ -206,6 +212,7 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000004"),
+                            AvailabilityVersion = 1L,
                             ConcurrencyVersion = 1L,
                             OnHandQuantity = 100,
                             ProductId = new Guid("fd916f11-f522-4bb0-a7dd-4cc540c077ba"),
@@ -217,6 +224,7 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000005"),
+                            AvailabilityVersion = 1L,
                             ConcurrencyVersion = 1L,
                             OnHandQuantity = 100,
                             ProductId = new Guid("e541494f-109f-48a6-9fa3-e0fe03631f1d"),
@@ -228,6 +236,7 @@ namespace ESoft.Inventory.Worker.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("10000000-0000-0000-0000-000000000006"),
+                            AvailabilityVersion = 1L,
                             ConcurrencyVersion = 1L,
                             OnHandQuantity = 100,
                             ProductId = new Guid("1741d2e2-bd14-48c8-9ca2-a61a84a050d5"),

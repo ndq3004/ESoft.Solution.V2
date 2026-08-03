@@ -74,7 +74,45 @@ public sealed class PersistenceTests
         var orderId = Guid.NewGuid();
         await repository.ReserveAsync(orderId, [new InventoryReservationLine(stock.ProductId, 40, 1m, stock.VariantId, stock.Sku)], default);
         await repository.ReleaseAsync(orderId, default);
-        Assert.Equal(40, stock.AvailableQuantity);
+        Assert.Equal(40, stock.AvailableToSell);
+        Assert.Equal(4, stock.AvailabilityVersion);
+
+        db.ChangeTracker.Clear();
+        var restored = await db.StockItems.SingleAsync(item => item.Id == stock.Id);
+        Assert.Equal(40, restored.AvailableToSell);
+        Assert.Equal(4, restored.AvailabilityVersion);
+    }
+
+    [Fact]
+    public async Task FailedMultiLineInventoryReservationCannotLeakAvailabilityMutation()
+    {
+        await using var connection = await OpenAsync();
+        var options = new DbContextOptionsBuilder<InventoryDbContext>().UseSqlite(connection).Options;
+        await using var db = new InventoryDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var stocks = await db.StockItems.OrderBy(item => item.Id).Take(2).ToArrayAsync();
+        var repository = new EfInventoryRepository(db);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repository.ReserveAsync(
+            Guid.NewGuid(),
+            [
+                new InventoryReservationLine(
+                    stocks[0].ProductId, 10, 1m, stocks[0].VariantId, stocks[0].Sku),
+                new InventoryReservationLine(
+                    stocks[1].ProductId, 101, 1m, stocks[1].VariantId, stocks[1].Sku)
+            ],
+            default));
+        await db.SaveChangesAsync();
+
+        db.ChangeTracker.Clear();
+        var restored = await db.StockItems.OrderBy(item => item.Id).Take(2).ToArrayAsync();
+        Assert.All(restored, stock =>
+        {
+            Assert.Equal(100, stock.AvailableToSell);
+            Assert.Equal(1, stock.AvailabilityVersion);
+        });
+        Assert.Empty(await db.Reservations.ToListAsync());
+        Assert.Empty(await db.Movements.ToListAsync());
     }
 
     [Fact]

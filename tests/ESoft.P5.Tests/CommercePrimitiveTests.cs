@@ -37,7 +37,7 @@ public sealed class CommercePrimitiveTests
     public void VariantRejectsOverlappingPricePeriods()
     {
         var now = DateTimeOffset.UtcNow;
-        Assert.Throws<ArgumentException>(() => new ProductVariant(
+        var error = Assert.Throws<CatalogConflictException>(() => new ProductVariant(
             Guid.NewGuid(),
             new Sku("SKU"),
             true,
@@ -46,6 +46,7 @@ public sealed class CommercePrimitiveTests
                 new CatalogPrice(Guid.NewGuid(), new Money(10, "USD"), now, now.AddDays(2)),
                 new CatalogPrice(Guid.NewGuid(), new Money(11, "USD"), now.AddDays(1))
             ]));
+        Assert.Equal("VARIANT_PRICE_PERIOD_OVERLAP", error.Code);
     }
 
     [Fact]

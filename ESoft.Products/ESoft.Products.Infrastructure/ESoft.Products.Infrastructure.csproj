@@ -1,4 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\ESoft.Products.Domain\ESoft.Products.Domain.csproj" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MassTransit" Version="8.4.0" />
+    <PackageReference Include="MassTransit.EntityFrameworkCore" Version="8.4.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.4">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ESoft.Contracts\ESoft.Contracts.csproj" />
+    <ProjectReference Include="..\ESoft.Products.Application\ESoft.Products.Application.csproj" />
+    <ProjectReference Include="..\ESoft.Products.Domain\ESoft.Products.Domain.csproj" />
+  </ItemGroup>
 </Project>

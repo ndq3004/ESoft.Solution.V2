@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\ESoft.Contracts\ESoft.Contracts.csproj" />
     <ProjectReference Include="..\ESoft.Search.Application\ESoft.Search.Application.csproj" />
     <ProjectReference Include="..\ESoft.Search.Domain\ESoft.Search.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MassTransit" Version="8.4.0" />
   </ItemGroup>
 </Project>
