@@ -14,4 +14,7 @@ public sealed class ProductSearchService(IProductSearchIndex index)
 
     public Task<IReadOnlyCollection<SearchProduct>> SearchAsync(ProductSearch search, CancellationToken cancellationToken = default) =>
         index.SearchAsync(search, cancellationToken);
+
+    public Task<SearchPage> SearchAsync(SearchRequest request, CancellationToken cancellationToken = default) =>
+        index.SearchAsync(request, cancellationToken);
 }

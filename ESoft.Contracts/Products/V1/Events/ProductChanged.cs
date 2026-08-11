@@ -21,7 +21,8 @@ public sealed record ProductCatalogSnapshot(
     IReadOnlyCollection<ProductOptionDefinitionSnapshot> OptionDefinitions,
     Guid? DefaultVariantId,
     IReadOnlyCollection<ProductVariantSnapshot> Variants,
-    IReadOnlyCollection<ProductImageSnapshot> Images);
+    IReadOnlyCollection<ProductImageSnapshot> Images,
+    DateTimeOffset? PublishedAtUtc = null);
 
 public sealed record ProductBrandSnapshot(Guid BrandId, string DisplayName, bool IsActive);
 

@@ -11,11 +11,32 @@ builder.AddESoftServiceDefaults();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddCors(options => options.AddPolicy("LocalWeb", policy => policy
+    .WithOrigins("http://127.0.0.1:5173", "http://localhost:5173")
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
 builder.Services.AddHealthChecks();
 builder.Services.AddEsoftApiFoundation(builder.Configuration);
 builder.Services.AddEsoftSecurity(builder.Configuration);
-builder.Services.AddSingleton<IProductSearchIndex, InMemoryProductSearchIndex>();
+builder.Services.AddOptions<OpenSearchOptions>()
+    .Bind(builder.Configuration.GetSection(OpenSearchOptions.SectionName));
+builder.Services.AddHttpClient<OpenSearchProductSearchIndex>((services, client) =>
+{
+    var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpenSearchOptions>>().Value;
+    client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+builder.Services.AddScoped<IProductSearchIndex>(services => services.GetRequiredService<OpenSearchProductSearchIndex>());
 builder.Services.AddScoped<ProductSearchService>();
+builder.Services.AddHttpClient<HttpCatalogRebuildSource>(client =>
+{
+    var productsUrl = builder.Configuration["Services:Products"]
+        ?? throw new InvalidOperationException("Services:Products is required for Search rebuild.");
+    client.BaseAddress = new Uri(productsUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<ESoft.Search.Application.ICatalogRebuildSource>(services => services.GetRequiredService<HttpCatalogRebuildSource>());
+builder.Services.AddScoped<ESoft.Search.Application.CatalogRebuildService>();
 builder.Services.AddMassTransit(config =>
 {
     config.AddProductCatalogSearchConsumers();
@@ -39,6 +60,8 @@ builder.Services.AddMassTransit(config =>
 });
 var app = builder.Build();
 app.UseEsoftApiFoundation();
+if (app.Environment.IsDevelopment())
+    app.UseCors("LocalWeb");
 if (app.Environment.IsDevelopment())
 {
 if (app.Environment.IsDevelopment())

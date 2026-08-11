@@ -46,6 +46,7 @@ builder.Services.AddScoped<ICatalogUnitOfWork, EfCatalogUnitOfWork>();
 builder.Services.AddScoped<ICatalogAuditWriter, EfCatalogAuditWriter>();
 builder.Services.AddScoped<ICatalogIntegrationEventPublisher, CatalogIntegrationEventPublisher>();
 builder.Services.AddScoped<CatalogSeeder>();
+builder.Services.AddScoped<OpenSearchCatalogSeedIndexer>();
 builder.Services.AddScoped<ProductCommandHandlers>();
 builder.Services.AddScoped<TaxonomyCommandHandlers>();
 builder.Services.AddScoped<AvailabilityProjectionService>();
@@ -120,6 +121,8 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Catalog
     await using var seedScope = app.Services.CreateAsyncScope();
     await seedScope.ServiceProvider.GetRequiredService<CatalogSeeder>()
         .SeedAsync(app.Lifetime.ApplicationStopping);
+    await seedScope.ServiceProvider.GetRequiredService<OpenSearchCatalogSeedIndexer>()
+        .TryIndexAsync(app.Lifetime.ApplicationStopping);
 }
 app.UseEsoftApiFoundation();
 

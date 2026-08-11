@@ -18,6 +18,12 @@ public sealed record SearchProduct(
     long SourceVersion,
     IReadOnlyCollection<SearchVariantSummary> Variants)
 {
+    public IReadOnlyDictionary<string, IReadOnlyCollection<string>> Attributes { get; init; } =
+        new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.OrdinalIgnoreCase);
+
+    public DateTimeOffset PublishedAtUtc { get; init; }
+
+    public long Popularity { get; init; }
     public SearchProduct(
         Guid productId,
         string name,
@@ -36,10 +42,17 @@ public sealed record ProductSearch(string? Query, string? Category, string? Bran
 
 public enum ProductSort { Relevance, PriceAscending, PriceDescending, Rating, Newest }
 
+public sealed record SearchPage(
+    IReadOnlyCollection<SearchProduct> Items,
+    long Total,
+    int Page,
+    int PageSize);
+
 public interface IProductSearchIndex
 {
     Task IndexAsync(SearchProduct product, CancellationToken cancellationToken = default);
     Task UpsertIfNewerAsync(SearchProduct product, CancellationToken cancellationToken = default);
     Task RemoveIfNotOlderAsync(Guid productId, long sourceVersion, CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<SearchProduct>> SearchAsync(ProductSearch search, CancellationToken cancellationToken = default);
+    Task<SearchPage> SearchAsync(SearchRequest request, CancellationToken cancellationToken = default);
 }

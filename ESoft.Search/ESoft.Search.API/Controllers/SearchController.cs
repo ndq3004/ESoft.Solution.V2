@@ -9,6 +9,7 @@ namespace ESoft.Search.API.Controllers;
 
 [ApiController]
 [Route("api/v1/search/products")]
+[Obsolete("Use GET /api/v2/search/products. Indexing is performed from catalog events or the protected rebuild endpoint.")]
 public sealed class SearchController(ProductSearchService service) : ControllerBase
 {
     [AllowAnonymous]
@@ -32,6 +33,7 @@ public sealed class SearchController(ProductSearchService service) : ControllerB
 
     [Authorize(Policy = EsoftPolicies.CatalogIndex)]
     [HttpPut("{productId:guid}")]
+    [ApiExplorerSettings(IgnoreApi = true)]
     public async Task<IActionResult> Index(
         Guid productId,
         IndexProductRequest request,

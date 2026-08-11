@@ -163,7 +163,8 @@ public sealed class CatalogIntegrationEventPublisher(IPublishEndpoint publishEnd
             option.DisplayOrder)).ToArray(),
         product.DefaultVariantId,
         product.Variants.Select(variant => VariantSnapshot(variant, occurredAtUtc)).ToArray(),
-        product.Images.Select(ImageSnapshot).ToArray());
+        product.Images.Select(ImageSnapshot).ToArray(),
+        product.PublishedAtUtc);
 
     private static ProductVariantSnapshot VariantSnapshot(
         ProductVariant variant,

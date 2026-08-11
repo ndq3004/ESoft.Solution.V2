@@ -26,9 +26,17 @@ const productsRoute = createRoute({
   path: "/products",
   validateSearch: (
     search: Record<string, unknown>,
-  ): { q?: string; category?: string } => ({
+  ): { q?: string; category?: string; brand?: string; minPrice?: number; maxPrice?: number; inStock?: boolean; sort?: "relevance" | "priceAscending" | "priceDescending" | "rating" | "newest"; page?: number } => ({
     q: typeof search.q === "string" ? search.q : undefined,
     category: typeof search.category === "string" ? search.category : undefined,
+    brand: typeof search.brand === "string" ? search.brand : undefined,
+    minPrice: typeof search.minPrice === "number" ? search.minPrice : undefined,
+    maxPrice: typeof search.maxPrice === "number" ? search.maxPrice : undefined,
+    inStock: typeof search.inStock === "boolean" ? search.inStock : undefined,
+    sort: ["relevance", "priceAscending", "priceDescending", "rating", "newest"].includes(String(search.sort))
+      ? String(search.sort) as "relevance" | "priceAscending" | "priceDescending" | "rating" | "newest"
+      : undefined,
+    page: typeof search.page === "number" && search.page > 0 ? search.page : undefined,
   }),
   component: ProductsPage,
 });

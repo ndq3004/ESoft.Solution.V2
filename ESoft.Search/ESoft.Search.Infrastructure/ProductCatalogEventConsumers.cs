@@ -32,7 +32,7 @@ public sealed class ProductPublishedConsumer(IProductSearchIndex index)
         index.UpsertIfNewerAsync(
             ProductSearchDocumentMapper.Map(
                 context.Message.Snapshot,
-                context.Message.AggregateVersion),
+                context.Message.AggregateVersion, context.Message.OccurredAtUtc),
             context.CancellationToken);
 }
 
@@ -43,7 +43,7 @@ public sealed class ProductChangedConsumer(IProductSearchIndex index)
         index.UpsertIfNewerAsync(
             ProductSearchDocumentMapper.Map(
                 context.Message.Snapshot,
-                context.Message.AggregateVersion),
+                context.Message.AggregateVersion, context.Message.OccurredAtUtc),
             context.CancellationToken);
 }
 
@@ -69,7 +69,7 @@ public sealed class ProductArchivedConsumer(IProductSearchIndex index)
 
 internal static class ProductSearchDocumentMapper
 {
-    public static SearchProduct Map(ProductCatalogSnapshot snapshot, long sourceVersion)
+    public static SearchProduct Map(ProductCatalogSnapshot snapshot, long sourceVersion, DateTimeOffset occurredAtUtc)
     {
         var variants = snapshot.Variants
             .Select(variant => new SearchVariantSummary(
@@ -99,6 +99,15 @@ internal static class ProductSearchDocumentMapper
             Rating: 0m,
             InStock: variants.Any(variant => variant.IsAvailable),
             sourceVersion,
-            variants);
+            variants)
+        {
+            Attributes = snapshot.Attributes
+                .GroupBy(attribute => attribute.Key, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    group => group.Key.Trim().ToLowerInvariant(),
+                    group => (IReadOnlyCollection<string>)group.Select(attribute => attribute.Value.Trim().ToLowerInvariant()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                    StringComparer.OrdinalIgnoreCase),
+            PublishedAtUtc = snapshot.PublishedAtUtc ?? occurredAtUtc,
+        };
     }
 }

@@ -42,7 +42,9 @@ public sealed record PublicProductSummary(
     Guid? PrimaryCategoryId,
     Guid? DefaultVariantId,
     PublicProductVariant? DefaultVariant,
-    IReadOnlyCollection<PublicCatalogImage> Images);
+    IReadOnlyCollection<PublicCatalogImage> Images,
+    long SourceVersion,
+    DateTimeOffset? PublishedAtUtc);
 
 public sealed record PublicProductDetail(
     Guid Id,
@@ -174,7 +176,9 @@ public sealed class PublicProductQueryService(
             product.PrimaryCategoryId,
             product.DefaultVariantId,
             defaultVariant is null ? null : ToVariant(product, defaultVariant, availability, atUtc),
-            product.Images.Select(ToImage).ToArray());
+            product.Images.Select(ToImage).ToArray(),
+            product.Version,
+            product.PublishedAtUtc);
     }
 
     private PublicProductDetail ToDetail(
