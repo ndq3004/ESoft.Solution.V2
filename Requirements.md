@@ -158,6 +158,27 @@ The service named as authoritative owner controls writes and the canonical recor
 - Reusing an idempotency key cannot create a duplicate order, charge, reservation, or shipment.
 - A successful submission creates an immutable order snapshot and starts the reliable Saga workflow; a failed workflow follows documented compensation rules.
 
+## 4.1. Reliable Order Workflow Demonstration
+
+**Title:** Reliable Order Submission and Fulfillment Workflow
+
+**Description:** The platform shall provide a demonstrable end-to-end order workflow that begins with a persisted cart checkout and finishes in either a completed order or a compensated failure. The workflow shall make its reliability mechanisms observable: order acceptance persists the immutable order snapshot, idempotency receipt, audit data, and an integration event through a transactional outbox; Inventory, Payment, and Shipping consume commands idempotently through inbox/outbox processing; and the Orders Saga coordinates success, retry, timeout, and compensation. The initial demonstrator may use deterministic local payment and shipping adapters, but it shall use the same versioned contracts, durable stores, correlation identifiers, and recovery behavior as the production workflow.
+
+**Owner:** `ESoft.Orders` orchestration; `ESoft.Cart`, `ESoft.Inventory`, `ESoft.Payments`, and `ESoft.Shippings` own their respective commands and durable records
+
+**Priority:** P0 - Must have
+
+**Current status:** Planned vertical slice; Orders persistence and Saga foundation are partially implemented
+
+**Acceptance criteria:**
+
+- A customer can submit a persisted cart from the Web UI with a stable idempotency key; the server obtains trusted product quotes, writes one immutable order snapshot, and returns the accepted order identity and initial status.
+- Order acceptance writes the Order, submission/idempotency receipt, audit record, and `OrderSubmitted` integration message in one local database transaction; retrying the same command cannot create a duplicate order or outbox message.
+- Inventory reservation, deterministic payment authorization, and shipment creation consume versioned messages idempotently, persist their own outcomes, and publish their next event through their own transactional outbox without writing another service's database.
+- The Orders Saga advances a successful order through reservation, payment, and shipment; a simulated payment, shipping, timeout, or duplicate-delivery failure is correlated, retried only when transient, and triggers the documented compensating action such as releasing inventory.
+- The Web UI shows the accepted order and a status timeline; operators can correlate the order, Saga state, inbox/outbox records, retry/dead-letter outcome, and audit events using the same correlation identifier.
+- A local end-to-end test and a repeatable manual demo prove both the success path and one compensation path against provisioned service databases and RabbitMQ.
+
 ## 5. Customer Accounts and Address Book
 
 **Title:** Customer Account and Profile Management
