@@ -7,7 +7,9 @@ using ESoft.Orders.Infrastructure.Consumers;
 using ESoft.Orders.Infrastructure.Messaging;
 using ESoft.Orders.Infrastructure.Persistence;
 using ESoft.Orders.Infrastructure.Sagas;
+using ESoft.Orders.Infrastructure.Checkout;
 using ESoft.Orders.API;
+using ESoft.Orders.API.Checkout;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using ESoft.ServiceDefaults;
@@ -46,6 +48,14 @@ builder.Services.AddOptions<OrderWorkflowOptions>()
 builder.Services.AddScoped<IOrderWorkflowRecoveryService, OrderWorkflowRecoveryService>();
 builder.Services.AddHostedService<OrderWorkflowReconciliationWorker>();
 builder.Services.AddScoped<IOrderIntegrationEventPublisher, MassTransitOrderIntegrationEventPublisher>();
+builder.Services.AddScoped<ICheckoutPricingCalculator, DeterministicCheckoutPricingCalculator>();
+builder.Services.AddScoped<ICheckoutInventoryValidator, DeterministicCheckoutInventoryValidator>();
+builder.Services.AddScoped<CheckoutService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient<ICheckoutCartProvider, HttpCheckoutCartProvider>(client =>
+{
+    client.BaseAddress = builder.Configuration.GetESoftServiceUri("Cart");
+});
 builder.Services.AddHttpClient<IProductQuoteProvider, HttpProductQuoteProvider>(client =>
 {
     client.BaseAddress = builder.Configuration.GetESoftServiceUri("Products");

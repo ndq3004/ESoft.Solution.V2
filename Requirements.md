@@ -156,7 +156,7 @@ The service named as authoritative owner controls writes and the canonical recor
 
 **Owner:** `ESoft.Orders`  
 **Priority:** P0 - Must have  
-**Current status:** Partially implemented through the Order Saga
+**Current status:** Implemented. Authenticated Cart-backed preview/submit, server-owned revalidation and totals, immutable checkout snapshot, stable idempotent acceptance, transactional workflow handoff, Web review/confirm flow and happy-case tests are complete. See `docs/implementations/Feature4-plan.md`.
 
 **Acceptance criteria:**
 
@@ -175,7 +175,7 @@ The service named as authoritative owner controls writes and the canonical recor
 
 **Priority:** P0 - Must have
 
-**Current status:** Planned vertical slice; Orders persistence and Saga foundation are partially implemented
+**Current status:** Planned reliable workflow slice; Orders persistence and Saga foundation are partially implemented. See `docs/implementations/Feature4.1-plan.md`.
 
 **Acceptance criteria:**
 

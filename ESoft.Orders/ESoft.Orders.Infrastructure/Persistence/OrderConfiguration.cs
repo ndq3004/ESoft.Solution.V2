@@ -11,6 +11,12 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.ToTable("Orders");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.ShipToAddress).HasMaxLength(500).IsRequired();
+        builder.Property(x => x.ContactEmail).HasMaxLength(320);
+        builder.Property(x => x.ContactName).HasMaxLength(200);
+        builder.Property(x => x.BillingAddress).HasMaxLength(500).IsRequired();
+        builder.Property(x => x.ShippingMethod).HasMaxLength(50).IsRequired();
+        builder.Property(x => x.PaymentMethod).HasMaxLength(100).IsRequired();
+        builder.Property(x => x.ShippingTotal).HasPrecision(19, 4);
         builder.Property(x => x.Currency).HasMaxLength(3).IsUnicode(false).IsRequired();
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(x => x.ConcurrencyVersion).IsConcurrencyToken();

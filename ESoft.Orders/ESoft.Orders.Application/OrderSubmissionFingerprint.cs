@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using ESoft.Orders.Domain;
 
 namespace ESoft.Orders.Application;
 
@@ -9,7 +10,8 @@ public static class OrderSubmissionFingerprint
     public static string Create(
         Guid customerId,
         string shipToAddress,
-        IEnumerable<RequestedOrderLine> lines)
+        IEnumerable<RequestedOrderLine> lines,
+        OrderCheckoutSnapshot? checkout = null)
     {
         var canonicalLines = lines.Select(line => string.Join('|',
             line.ProductId.ToString("N"),
@@ -19,6 +21,11 @@ public static class OrderSubmissionFingerprint
         var canonical = string.Join('\n',
             customerId.ToString("N"),
             shipToAddress.Trim(),
+            checkout?.ContactEmail.Trim().ToUpperInvariant() ?? string.Empty,
+            checkout?.ContactName.Trim() ?? string.Empty,
+            checkout?.BillingAddress.Trim() ?? string.Empty,
+            checkout?.ShippingMethod.Trim().ToUpperInvariant() ?? string.Empty,
+            checkout?.PaymentMethod.Trim().ToUpperInvariant() ?? string.Empty,
             string.Join('\n', canonicalLines));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }

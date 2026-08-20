@@ -7,8 +7,8 @@ import { checkoutSchema, type CheckoutForm } from "@/features/checkout/schema";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { selectCartItems, selectCartTotal } from "@/features/cart/selectors";
 import { clearCart } from "@/features/cart/cartSlice";
-import { clearGuestCart } from "@/features/cart/cartApi";
-import { submitDemoOrder, type DemoOrder } from "@/features/checkout/checkoutApi";
+import { clearAuthenticatedCart } from "@/features/cart/cartApi";
+import { previewCheckout, submitCheckout, type CheckoutPreview, type DemoOrder } from "@/features/checkout/checkoutApi";
 
 const fields: {
   name: keyof CheckoutForm;
@@ -36,6 +36,7 @@ export function CheckoutPage() {
   const total = useAppSelector(selectCartTotal);
   const dispatch = useAppDispatch();
   const [order, setOrder] = useState<DemoOrder | null>(null);
+  const [preview, setPreview] = useState<CheckoutPreview | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
@@ -45,8 +46,12 @@ export function CheckoutPage() {
   const onSubmit = async (data: CheckoutForm) => {
     setSubmitError(null);
     try {
-      const result = await submitDemoOrder(`${data.fullName}, ${data.address}, ${data.city} ${data.postalCode}`);
-      await clearGuestCart();
+      if (!preview) {
+        setPreview(await previewCheckout(data));
+        return;
+      }
+      const result = await submitCheckout(data);
+      await clearAuthenticatedCart(items);
       dispatch(clearCart());
       setOrder(result);
     } catch {
@@ -68,7 +73,7 @@ export function CheckoutPage() {
         <div className="mx-auto max-w-xl rounded-3xl border bg-white p-10">
           <h1 className="text-3xl font-black">Order submitted.</h1>
           <p className="mt-4 leading-7 text-slate-500">
-            Your demo order <strong>{order.orderId}</strong> was accepted for
+            Your order <strong>{order.orderId}</strong> was accepted with status {order.status} for
             ${order.totalAmount.toFixed(2)}. The Cart has been cleared.
           </p>
           <Link
@@ -121,25 +126,31 @@ export function CheckoutPage() {
             {submitError && <p className="sm:col-span-2 text-sm text-red-600">{submitError}</p>}
             <button disabled={isSubmitting} className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3.5 font-bold text-white hover:bg-brand-600 disabled:cursor-wait disabled:opacity-70 sm:col-span-2">
               <LockKeyhole size={17} />
-              {isSubmitting ? "Submitting order…" : "Submit demo order"}
+              {isSubmitting ? "Working…" : preview ? "Confirm and submit order" : "Review order"}
             </button>
           </form>
         </div>
         <aside className="h-fit rounded-3xl border bg-white p-6">
-          <h2 className="font-bold">Your order · {items.length} items</h2>
+          <h2 className="font-bold">{preview ? "Server-verified summary" : "Your order"} · {items.length} items</h2>
           <div className="mt-5 space-y-3">
-            {items.map((item) => (
-              <div key={item.id} className="flex justify-between gap-3 text-sm">
+            {(preview?.lines ?? items).map((item) => (
+              <div key={`${"id" in item ? item.id : item.productId}-${item.variantId ?? ""}`} className="flex justify-between gap-3 text-sm">
                 <span className="text-slate-600">
-                  {item.quantity} × {item.name}
+                  {item.quantity} × {"name" in item ? item.name : item.displayName}
                 </span>
-                <b>${(item.quantity * item.price).toFixed(2)}</b>
+                <b>${("lineTotal" in item ? item.lineTotal : item.quantity * item.price).toFixed(2)}</b>
               </div>
             ))}
           </div>
+          {preview && <div className="mt-5 space-y-2 border-t pt-5 text-sm text-slate-600">
+            <div className="flex justify-between"><span>Subtotal</span><span>${preview.subtotal.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span>Discount</span><span>-${preview.discountTotal.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span>Tax</span><span>${preview.taxTotal.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span>Shipping</span><span>${preview.shippingTotal.toFixed(2)}</span></div>
+          </div>}
           <div className="mt-5 flex justify-between border-t pt-5 text-lg font-black">
             <span>Total</span>
-            <span>${(total + (total >= 75 ? 0 : 8)).toFixed(2)}</span>
+            <span>${(preview?.total ?? total + (total >= 75 ? 0 : 8)).toFixed(2)}</span>
           </div>
         </aside>
       </div>

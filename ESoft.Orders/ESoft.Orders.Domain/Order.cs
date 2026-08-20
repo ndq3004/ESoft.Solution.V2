@@ -6,11 +6,18 @@ public sealed class Order
     private readonly List<OrderStatusHistory> _statusHistory = [];
     private Order() { }
 
-    private Order(Guid id, Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines)
+    private Order(Guid id, Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines, OrderCheckoutSnapshot? checkout)
     {
         Id = id;
         CustomerId = customerId;
         ShipToAddress = shipToAddress;
+        ContactEmail = checkout?.ContactEmail ?? string.Empty;
+        ContactName = checkout?.ContactName ?? string.Empty;
+        BillingAddress = checkout?.BillingAddress ?? shipToAddress;
+        ShippingMethod = checkout?.ShippingMethod ?? "Standard";
+        PaymentMethod = checkout?.PaymentMethod ?? "Unspecified";
+        ShippingTotal = checkout?.ShippingTotal ?? 0m;
+        CalculatedAtUtc = checkout?.CalculatedAtUtc ?? DateTimeOffset.UtcNow;
         Status = OrderStatus.Submitted;
         SubmittedAtUtc = UpdatedAtUtc = DateTimeOffset.UtcNow;
         _lines.AddRange(lines);
@@ -21,6 +28,13 @@ public sealed class Order
     public Guid Id { get; private set; }
     public Guid CustomerId { get; private set; }
     public string ShipToAddress { get; private set; } = null!;
+    public string ContactEmail { get; private set; } = string.Empty;
+    public string ContactName { get; private set; } = string.Empty;
+    public string BillingAddress { get; private set; } = string.Empty;
+    public string ShippingMethod { get; private set; } = string.Empty;
+    public string PaymentMethod { get; private set; } = string.Empty;
+    public decimal ShippingTotal { get; private set; }
+    public DateTimeOffset CalculatedAtUtc { get; private set; }
     public OrderStatus Status { get; private set; }
     public DateTimeOffset SubmittedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
@@ -31,9 +45,9 @@ public sealed class Order
     public decimal Subtotal => _lines.Sum(line => line.Quantity * line.UnitPrice);
     public decimal DiscountTotal => _lines.Sum(line => line.Discount);
     public decimal TaxTotal => _lines.Sum(line => line.Tax);
-    public decimal TotalAmount => _lines.Sum(line => line.LineTotal);
+    public decimal TotalAmount => _lines.Sum(line => line.LineTotal) + ShippingTotal;
 
-    public static Order Submit(Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines)
+    public static Order Submit(Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines, OrderCheckoutSnapshot? checkout = null)
     {
         var orderLines = lines.ToArray();
         if (customerId == Guid.Empty) throw new ArgumentException("Customer id is required.", nameof(customerId));
@@ -43,7 +57,7 @@ public sealed class Order
             throw new ArgumentException("Order lines contain invalid product, quantity or monetary values.", nameof(lines));
         if (orderLines.Select(x => x.Currency).Distinct(StringComparer.OrdinalIgnoreCase).Count() != 1)
             throw new ArgumentException("All order lines must use the same currency.", nameof(lines));
-        return new Order(Guid.NewGuid(), customerId, shipToAddress.Trim(), orderLines);
+        return new Order(Guid.NewGuid(), customerId, shipToAddress.Trim(), orderLines, checkout);
     }
 
     public void Cancel()
@@ -55,6 +69,15 @@ public sealed class Order
         _statusHistory.Add(OrderStatusHistory.Create(Id, Status, UpdatedAtUtc));
     }
 }
+
+public sealed record OrderCheckoutSnapshot(
+    string ContactEmail,
+    string ContactName,
+    string BillingAddress,
+    string ShippingMethod,
+    string PaymentMethod,
+    decimal ShippingTotal,
+    DateTimeOffset CalculatedAtUtc);
 
 public sealed class OrderStatusHistory
 {

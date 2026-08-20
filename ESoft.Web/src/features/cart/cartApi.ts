@@ -14,3 +14,9 @@ export async function setCartItem(productId: string, quantity: number) { return 
 export async function removeCartItem(variantId: string) { return toItems((await axios.delete<Response>(`${baseUrl}/guest-carts/items/${variantId}`, config())).data); }
 export async function checkoutSnapshot() { return (await axios.post<CheckoutSnapshot>(`${baseUrl}/guest-carts/checkout-snapshot`, undefined, config())).data; }
 export async function clearGuestCart() { await axios.delete(`${baseUrl}/guest-carts/items`, config()); }
+export async function clearAuthenticatedCart(items: CartItem[]) {
+  const token = localStorage.getItem("esoft-access-token");
+  if (!token) throw new Error("Sign in is required to clear the customer Cart.");
+  await Promise.all(items.filter(item => item.variantId).map(item =>
+    axios.delete(`${baseUrl}/carts/me/items/${item.variantId}`, { headers: { Authorization: `Bearer ${token}` } })));
+}

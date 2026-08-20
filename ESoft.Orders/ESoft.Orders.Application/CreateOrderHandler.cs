@@ -17,7 +17,8 @@ public sealed class CreateOrderHandler(
         var fingerprint = OrderSubmissionFingerprint.Create(
             request.CustomerId,
             request.ShipToAddress,
-            request.Lines);
+            request.Lines,
+            request.Checkout);
         var existing = await submissionStore.FindAsync(
             request.CustomerId,
             request.IdempotencyKey,
@@ -52,7 +53,7 @@ public sealed class CreateOrderHandler(
                 priceVersion: quote.PriceVersion,
                 priceCalculatedAtUtc: quote.CalculatedAtUtc));
         }
-        var order = Order.Submit(request.CustomerId, request.ShipToAddress, lines);
+        var order = Order.Submit(request.CustomerId, request.ShipToAddress, lines, request.Checkout);
         await orderRepository.AddAsync(order, cancellationToken);
         await submissionStore.AddAsync(
             new OrderSubmission(

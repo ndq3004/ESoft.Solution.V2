@@ -1,0 +1,20 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace ESoft.Orders.API.Contracts.V1;
+
+public sealed class CheckoutRequest
+{
+    [EmailAddress, Required] public string ContactEmail { get; init; } = string.Empty;
+    [Required, StringLength(200)] public string ContactName { get; init; } = string.Empty;
+    [Required, StringLength(500)] public string ShippingAddress { get; init; } = string.Empty;
+    [Required, StringLength(500)] public string BillingAddress { get; init; } = string.Empty;
+    [Required, StringLength(50)] public string ShippingMethod { get; init; } = "Standard";
+    [Required, StringLength(100)] public string PaymentMethod { get; init; } = "DemoCard";
+}
+
+public sealed record CheckoutPreviewResponse(
+    IReadOnlyCollection<CheckoutPreviewLineResponse> Lines, decimal Subtotal, decimal DiscountTotal,
+    decimal TaxTotal, decimal ShippingTotal, decimal Total, string Currency, DateTimeOffset CalculatedAtUtc);
+
+public sealed record CheckoutPreviewLineResponse(Guid ProductId, Guid VariantId, string Sku,
+    string DisplayName, int Quantity, decimal UnitPrice, decimal LineTotal, string Currency, Guid PriceVersion);
