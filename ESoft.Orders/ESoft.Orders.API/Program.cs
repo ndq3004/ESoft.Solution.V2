@@ -18,6 +18,10 @@ builder.AddESoftServiceDefaults();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddCors(options => options.AddPolicy("LocalWeb", policy => policy
+    .WithOrigins("http://127.0.0.1:5173", "http://localhost:5173")
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<OrdersDbContext>("orders-db", tags: ["ready"]);
 builder.Services.AddEsoftApiFoundation(builder.Configuration);
@@ -95,6 +99,9 @@ builder.Services.AddMassTransit(config =>
 
 var app = builder.Build();
 app.UseEsoftApiFoundation();
+
+if (app.Environment.IsDevelopment())
+    app.UseCors("LocalWeb");
 
 if (app.Environment.IsDevelopment())
 {

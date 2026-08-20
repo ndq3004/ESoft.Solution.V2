@@ -30,7 +30,7 @@ public sealed class ShoppingCart
             currency.ToUpperInvariant(), priceVersion, quotedAtUtc, quantity));
     }
 
-    public void RemoveItem(Guid productId) => _items.RemoveAll(item => item.ProductId == productId);
+    public void RemoveItem(Guid variantId) => _items.RemoveAll(item => item.VariantId == variantId);
 }
 
 public sealed record CartItem(

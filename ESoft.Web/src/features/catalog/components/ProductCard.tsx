@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Plus, Star } from "lucide-react";
 import { useAppDispatch } from "@/app/store/hooks";
-import { addToCart } from "@/features/cart/cartSlice";
+import { replaceCart } from "@/features/cart/cartSlice";
+import { setCartItem } from "@/features/cart/cartApi";
 import type { Product } from "@/types/product";
 
 export function ProductCard({ product }: { product: Product }) {
@@ -52,7 +53,7 @@ export function ProductCard({ product }: { product: Product }) {
             </div>
           </div>
           <button
-            onClick={() => dispatch(addToCart(product))}
+            onClick={async () => dispatch(replaceCart(await setCartItem(product.id, 1)))}
             className="focus-ring grid h-11 w-11 place-items-center rounded-full bg-ink text-white transition hover:bg-brand-600"
             aria-label={`Add ${product.name} to cart`}
           >

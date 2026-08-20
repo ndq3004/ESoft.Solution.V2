@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ESoft.HealthCheck.Desktop.MainWindow" x:CompileBindings="False"
+        Title="E-Soft Health Check" Width="1440" Height="900" MinWidth="1200" MinHeight="720" Background="#0B1120">
+  <Window.Styles>
+    <Style Selector="Border.card"><Setter Property="Background" Value="#111827"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Margin" Value="0,0,12,0"/></Style>
+    <Style Selector="TextBlock.metric"><Setter Property="FontSize" Value="27"/><Setter Property="FontWeight" Value="Bold"/></Style>
+    <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="#94A3B8"/></Style>
+    <Style Selector="TextBlock.columnHeader"><Setter Property="Foreground" Value="#64748B"/><Setter Property="FontSize" Value="11"/></Style>
+  </Window.Styles>
+  <Grid ColumnDefinitions="220,*">
+    <DockPanel Background="#111827" Margin="0,0,1,0">
+      <StackPanel DockPanel.Dock="Top" Margin="20,24" Spacing="3">
+        <TextBlock Text="E-SOFT" Foreground="#60A5FA" FontWeight="Bold" FontSize="18"/>
+        <TextBlock Text="Health Check" Foreground="White" FontSize="22" FontWeight="SemiBold"/>
+      </StackPanel>
+      <StackPanel DockPanel.Dock="Bottom" Margin="14,12" Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Settings" Click="OnSettings"/><Button Content="Logs" Click="OnLogs"/></StackPanel>
+        <Button Content="About" HorizontalContentAlignment="Left"/>
+      </StackPanel>
+      <ListBox Margin="10" ItemsSource="{Binding Services}" SelectionChanged="OnServiceSelected">
+        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Service.DisplayLabel}" Margin="8,7" TextTrimming="CharacterEllipsis"/></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" Margin="28,22">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <StackPanel><TextBlock Text="Service Overview" FontSize="28" FontWeight="Bold"/><TextBlock Classes="muted" Text="Live health, process ownership, and API documentation"/></StackPanel>
+        <ComboBox Grid.Column="1" Width="170" Margin="8" PlaceholderText="Environment" ItemsSource="{Binding EnvironmentNames}" SelectionChanged="OnEnvironmentSelected"/>
+        <Button Grid.Column="2" Content="Refresh" Margin="8" Padding="18,9" Click="OnRefresh"/>
+      </Grid>
+      <UniformGrid Grid.Row="1" Columns="5" Margin="0,24,0,20">
+        <Border Classes="card"><StackPanel Margin="18" Spacing="6"><TextBlock Classes="muted" Text="Healthy"/><TextBlock x:Name="HealthyCount" Classes="metric" Text="0" Foreground="#22C55E"/></StackPanel></Border>
+        <Border Classes="card"><StackPanel Margin="18" Spacing="6"><TextBlock Classes="muted" Text="Degraded"/><TextBlock x:Name="DegradedCount" Classes="metric" Text="0" Foreground="#F59E0B"/></StackPanel></Border>
+        <Border Classes="card"><StackPanel Margin="18" Spacing="6"><TextBlock Classes="muted" Text="Unhealthy"/><TextBlock x:Name="UnhealthyCount" Classes="metric" Text="0" Foreground="#EF4444"/></StackPanel></Border>
+        <Border Classes="card"><StackPanel Margin="18" Spacing="6"><TextBlock Classes="muted" Text="Total services"/><TextBlock x:Name="TotalCount" Classes="metric" Text="0" Foreground="#60A5FA"/></StackPanel></Border>
+        <Border Classes="card"><StackPanel Margin="18" Spacing="6"><TextBlock Classes="muted" Text="Average response"/><TextBlock x:Name="AverageResponse" Classes="metric" Text="0 ms" Foreground="#A78BFA"/></StackPanel></Border>
+      </UniformGrid>
+      <Grid Grid.Row="2" ColumnDefinitions="3*,2*" ColumnSpacing="18">
+        <Border Background="#111827" CornerRadius="12"><DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="2*,*,*,*,*" Margin="14,10">
+            <TextBlock Classes="columnHeader" Text="SERVICE"/><TextBlock Grid.Column="1" Classes="columnHeader" Text="HEALTH"/><TextBlock Grid.Column="2" Classes="columnHeader" Text="PROCESS"/><TextBlock Grid.Column="3" Classes="columnHeader" Text="RESPONSE"/><TextBlock Grid.Column="4" Classes="columnHeader" Text="UPTIME"/>
+          </Grid>
+          <ListBox ItemsSource="{Binding Services}" SelectionChanged="OnServiceSelected"><ListBox.ItemTemplate><DataTemplate>
+            <Grid ColumnDefinitions="2*,*,*,*,*" Margin="14,10"><TextBlock Text="{Binding Service.DisplayLabel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding Health.Status}"/><TextBlock Grid.Column="2" Text="{Binding Process.State}"/><TextBlock Grid.Column="3" Text="{Binding Health.ResponseTimeMs, StringFormat={}{0} ms}"/><TextBlock Grid.Column="4" Text="{Binding Uptime, StringFormat={}{0:F1}%}"/></Grid>
+          </DataTemplate></ListBox.ItemTemplate></ListBox>
+        </DockPanel></Border>
+        <Border Grid.Column="1" Background="#111827" CornerRadius="12"><StackPanel Margin="20" Spacing="14">
+          <TextBlock x:Name="DetailsTitle" FontSize="24" FontWeight="SemiBold" Text="Select a service"/><TextBlock x:Name="DetailsContent" TextWrapping="Wrap" Text="Choose a service to inspect it."/>
+          <StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Start" Click="OnStart"/><Button Content="Stop" Click="OnStop"/><Button Content="Load Swagger" Click="OnLoadSwagger"/></StackPanel>
+          <Separator/><TextBlock Text="OpenAPI endpoints" FontSize="17" FontWeight="SemiBold"/><ScrollViewer MaxHeight="420"><StackPanel x:Name="SwaggerPanel" Spacing="6"/></ScrollViewer>
+        </StackPanel></Border>
+      </Grid>
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,16,0,0"><TextBlock Classes="muted" Text="{Binding StatusMessage}"/><TextBlock Grid.Column="1" Classes="muted" Text="{Binding LastUpdated, StringFormat='Last updated: {0:g}'}"/></Grid>
+    </Grid>
+  </Grid>
+</Window>

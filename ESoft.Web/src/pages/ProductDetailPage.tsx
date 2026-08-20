@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, ShoppingBag, Star } from "lucide-react";
 import { productQueries } from "@/features/catalog/api/queries";
 import { useAppDispatch } from "@/app/store/hooks";
-import { addToCart } from "@/features/cart/cartSlice";
+import { replaceCart } from "@/features/cart/cartSlice";
+import { setCartItem } from "@/features/cart/cartApi";
 
 export function ProductDetailPage() {
   const { productId } = useParams({ from: "/products/$productId" });
@@ -68,7 +69,7 @@ export function ProductDetailPage() {
             ${product.price.toFixed(2)}
           </div>
           <button
-            onClick={() => dispatch(addToCart(product))}
+            onClick={async () => dispatch(replaceCart(await setCartItem(product.id, 1)))}
             className="focus-ring mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-ink px-7 py-4 font-bold text-white hover:bg-brand-600"
           >
             <ShoppingBag size={19} />

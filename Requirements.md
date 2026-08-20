@@ -115,7 +115,7 @@ The service named as authoritative owner controls writes and the canonical recor
 
 **Owner:** `ESoft.Search`  
 **Priority:** P1 - High  
-**Current status:** Foundation scaffolded
+**Current status:** Implemented: durable Cart storage, trusted Product quotes, guest-session Cart, authenticated ownership routes, merge, revalidation snapshot and Web storefront integration.
 
 **Acceptance criteria:**
 
@@ -132,7 +132,7 @@ The service named as authoritative owner controls writes and the canonical recor
 
 **Owner:** `ESoft.Cart`  
 **Priority:** P0 - Must have  
-**Current status:** Foundation scaffolded
+**Current status:** Demo-ready (guest happy path): durable Cart storage, server-owned Product quote, guest Cart operations, checkout snapshot and Web-to-Orders demo handoff are implemented. The deferred production items are listed below.
 
 **Acceptance criteria:**
 
@@ -140,6 +140,13 @@ The service named as authoritative owner controls writes and the canonical recor
 - The server obtains current price and sellability from trusted services and does not trust client-supplied unit prices.
 - Signed-in carts survive service restarts and are available across devices; guest carts merge deterministically after sign-in.
 - Cart responses identify price, stock, or product-status changes and calculate totals using the shared money rules.
+
+**Deferred TODO after the order demo:**
+
+- Complete the signed-in Web Cart flow, including loading `/api/v1/carts/me` and merging the guest Cart immediately after sign-in.
+- Add a Cart-to-Inventory availability contract and report actual stock changes; Order acceptance remains the authoritative final inventory-reservation decision.
+- Replace the process-memory guest store with an expiring distributed/session-backed store for multi-instance deployment.
+- Add API happy cases for signed-in Cart and guest merge, then production-grade concurrency and failure coverage.
 
 ## 4. Secure Checkout
 

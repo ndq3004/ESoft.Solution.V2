@@ -1,7 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type { Product } from '@/types/product'
 
-export type CartItem = Pick<Product, 'id' | 'name' | 'price' | 'accent'> & { quantity: number }
+export type CartItem = Pick<Product, 'id' | 'name' | 'price' | 'accent'> & { quantity: number; variantId?: string }
 type CartState = { items: CartItem[] }
 const initialState: CartState = { items: [] }
 
@@ -21,8 +21,9 @@ const cartSlice = createSlice({
       state.items = state.items.filter((item) => item.id !== action.payload)
     },
     clearCart(state) { state.items = [] },
+    replaceCart(state, action: PayloadAction<CartItem[]>) { state.items = action.payload },
   },
 })
 
-export const { addToCart, changeQuantity, removeFromCart, clearCart } = cartSlice.actions
+export const { addToCart, changeQuantity, removeFromCart, clearCart, replaceCart } = cartSlice.actions
 export default cartSlice.reducer

@@ -1,10 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { checkoutSchema, type CheckoutForm } from "@/features/checkout/schema";
-import { useAppSelector } from "@/app/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { selectCartItems, selectCartTotal } from "@/features/cart/selectors";
+import { clearCart } from "@/features/cart/cartSlice";
+import { clearGuestCart } from "@/features/cart/cartApi";
+import { submitDemoOrder, type DemoOrder } from "@/features/checkout/checkoutApi";
 
 const fields: {
   name: keyof CheckoutForm;
@@ -30,15 +34,26 @@ const fields: {
 export function CheckoutPage() {
   const items = useAppSelector(selectCartItems);
   const total = useAppSelector(selectCartTotal);
+  const dispatch = useAppDispatch();
+  const [order, setOrder] = useState<DemoOrder | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitSuccessful },
+    formState: { errors, isSubmitting },
   } = useForm<CheckoutForm>({ resolver: zodResolver(checkoutSchema) });
-  const onSubmit = (data: CheckoutForm) => {
-    console.info("Validated checkout draft", data);
+  const onSubmit = async (data: CheckoutForm) => {
+    setSubmitError(null);
+    try {
+      const result = await submitDemoOrder(`${data.fullName}, ${data.address}, ${data.city} ${data.postalCode}`);
+      await clearGuestCart();
+      dispatch(clearCart());
+      setOrder(result);
+    } catch {
+      setSubmitError("Checkout could not be submitted. Please try again.");
+    }
   };
-  if (!items.length && !isSubmitSuccessful)
+  if (!items.length && !order)
     return (
       <section className="page-shell py-24 text-center">
         <h1 className="text-3xl font-black">Your cart is empty.</h1>
@@ -47,14 +62,14 @@ export function CheckoutPage() {
         </Link>
       </section>
     );
-  if (isSubmitSuccessful)
+  if (order)
     return (
       <section className="page-shell py-24 text-center">
         <div className="mx-auto max-w-xl rounded-3xl border bg-white p-10">
-          <h1 className="text-3xl font-black">Checkout details validated.</h1>
+          <h1 className="text-3xl font-black">Order submitted.</h1>
           <p className="mt-4 leading-7 text-slate-500">
-            This skeleton stops before payment. Connect the submit handler to
-            the Orders API when authentication and payment are ready.
+            Your demo order <strong>{order.orderId}</strong> was accepted for
+            ${order.totalAmount.toFixed(2)}. The Cart has been cleared.
           </p>
           <Link
             to="/"
@@ -103,9 +118,10 @@ export function CheckoutPage() {
                 </span>
               </label>
             ))}
-            <button className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3.5 font-bold text-white hover:bg-brand-600 sm:col-span-2">
+            {submitError && <p className="sm:col-span-2 text-sm text-red-600">{submitError}</p>}
+            <button disabled={isSubmitting} className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3.5 font-bold text-white hover:bg-brand-600 disabled:cursor-wait disabled:opacity-70 sm:col-span-2">
               <LockKeyhole size={17} />
-              Validate and continue
+              {isSubmitting ? "Submitting order…" : "Submit demo order"}
             </button>
           </form>
         </div>

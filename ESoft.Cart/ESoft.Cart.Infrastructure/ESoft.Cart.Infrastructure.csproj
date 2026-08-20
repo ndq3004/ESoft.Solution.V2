@@ -5,6 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.4">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <ProjectReference Include="..\..\ESoft.Commerce.Primitives\ESoft.Commerce.Primitives.csproj" />
     <ProjectReference Include="..\ESoft.Cart.Application\ESoft.Cart.Application.csproj" />
     <ProjectReference Include="..\ESoft.Cart.Domain\ESoft.Cart.Domain.csproj" />

@@ -1,13 +1,16 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
-import { changeQuantity, removeFromCart } from "@/features/cart/cartSlice";
+import { replaceCart } from "@/features/cart/cartSlice";
+import { loadCart, removeCartItem, setCartItem } from "@/features/cart/cartApi";
 import { selectCartItems, selectCartTotal } from "@/features/cart/selectors";
 
 export function CartPage() {
   const items = useAppSelector(selectCartItems);
   const total = useAppSelector(selectCartTotal);
   const dispatch = useAppDispatch();
+  useEffect(() => { void loadCart().then(items => dispatch(replaceCart(items))).catch(() => undefined); }, [dispatch]);
   if (!items.length)
     return (
       <section className="page-shell py-24 text-center">
@@ -52,7 +55,7 @@ export function CartPage() {
                     </p>
                   </div>
                   <button
-                    onClick={() => dispatch(removeFromCart(item.id))}
+                    onClick={async () => item.variantId && dispatch(replaceCart(await removeCartItem(item.variantId)))}
                     aria-label={`Remove ${item.name}`}
                     className="h-fit rounded-full p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
                   >
@@ -64,13 +67,8 @@ export function CartPage() {
                     <button
                       className="p-2"
                       aria-label="Decrease quantity"
-                      onClick={() =>
-                        dispatch(
-                          changeQuantity({
-                            id: item.id,
-                            quantity: item.quantity - 1,
-                          }),
-                        )
+                      onClick={async () =>
+                        dispatch(replaceCart(await setCartItem(item.id, item.quantity - 1)))
                       }
                     >
                       <Minus size={15} />
@@ -81,13 +79,8 @@ export function CartPage() {
                     <button
                       className="p-2"
                       aria-label="Increase quantity"
-                      onClick={() =>
-                        dispatch(
-                          changeQuantity({
-                            id: item.id,
-                            quantity: item.quantity + 1,
-                          }),
-                        )
+                      onClick={async () =>
+                        dispatch(replaceCart(await setCartItem(item.id, item.quantity + 1)))
                       }
                     >
                       <Plus size={15} />
