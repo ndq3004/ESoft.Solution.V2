@@ -52,12 +52,13 @@ export function AppLayout() {
             >
               <Search size={20} />
             </Link>
-            <button
+            <Link
+              to="/account"
               aria-label="Account"
               className="focus-ring hidden rounded-full p-2.5 hover:bg-slate-100 sm:block"
             >
               <UserRound size={20} />
-            </button>
+            </Link>
             <Link
               to="/cart"
               aria-label={`Cart with ${count} items`}

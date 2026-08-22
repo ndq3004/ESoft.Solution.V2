@@ -31,7 +31,9 @@ builder.Services.ConfigurePerService();
 builder.Services.AddDbContext<WriteDbContext>(options =>
     options.UseSqlServer(builder
                             .Configuration
-                            .GetConnectionString("DefaultConnection")));
+                            .GetConnectionString("CRM")
+                            ?? builder.Configuration.GetConnectionString("DefaultConnection")
+                            ?? throw new InvalidOperationException("ConnectionStrings:CRM is required.")));
                             //.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)); // read-only
 
 //builder.Services.AddDbContext<ReadDbContext>(options =>
