@@ -32,7 +32,7 @@ builder.Services.AddMassTransit(config =>
         cfg.Host(
             rabbit.GetValue("Host", "localhost"),
             rabbit.GetValue<ushort>("Port", 5672),
-            "/",
+            rabbit.GetValue("VirtualHost", "/"),
             host =>
         {
             host.Username(rabbit.GetValue("Username", "guest")!);

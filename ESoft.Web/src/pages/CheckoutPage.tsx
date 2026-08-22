@@ -77,8 +77,15 @@ export function CheckoutPage() {
             ${order.totalAmount.toFixed(2)}. The Cart has been cleared.
           </p>
           <Link
+            to="/orders/$orderId"
+            params={{ orderId: order.orderId }}
+            className="mt-6 inline-block rounded-full bg-brand-500 px-6 py-3 font-bold text-white"
+          >
+            Track order
+          </Link>
+          <Link
             to="/"
-            className="mt-6 inline-block rounded-full bg-ink px-6 py-3 font-bold text-white"
+            className="ml-3 mt-6 inline-block rounded-full bg-ink px-6 py-3 font-bold text-white"
           >
             Return home
           </Link>

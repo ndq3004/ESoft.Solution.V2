@@ -1,6 +1,30 @@
-# .NET version: 8.0
-# API to start: ESoft.CRM.API
-# Assignment link: https://esofttech.atlassian.net/wiki/external/YjRlMjg1MmUyMTQ4NDMyM2E5ZDkyNjRlNDBlM2JhOTc
+# ESoft Solution V2
+
+.NET 9 microservice solution for CRM and e-commerce workflows.
+
+- SDK: .NET `9.0.304` (see `global.json`)
+- Local orchestrator: `ESoft.AppHost`
+- Browser gateway: `ESoft.Gateway`
+- Original assignment: https://esofttech.atlassian.net/wiki/external/YjRlMjg1MmUyMTQ4NDMyM2E5ZDkyNjRlNDBlM2JhOTc
+
+## Quick start with AppHost
+
+Debug builds default to the `Full` profile and use local RabbitMQ `guest` credentials, so normal local startup requires only:
+
+```powershell
+dotnet run --project ESoft.AppHost\ESoft.AppHost.csproj
+```
+
+Explicit configuration takes precedence over the Debug defaults. For example, use the smaller `Core` profile with:
+
+```powershell
+$env:AppHost__Profile = "Core"
+dotnet run --project ESoft.AppHost\ESoft.AppHost.csproj
+```
+
+Release builds have no credential fallback; provide RabbitMQ parameters through user-secrets or the deployment secret store.
+
+AppHost does not apply EF Core migrations. See `docs/development/aspire-apphost.md` for profiles, migrations, and shared authentication configuration.
 
 ## Order Saga Demo
 
@@ -15,7 +39,7 @@ This solution includes a MassTransit + RabbitMQ saga flow across:
 - `ESoft.Shippings.Worker`
 - shared message contracts in `ESoft.Contracts`
 
-RabbitMQ is the bus transport. Redis stores `OrderState` saga instances for the Orders orchestrator.
+RabbitMQ is the bus transport. The Orders-owned SQL Server database stores `OrderState` saga instances, workflow deadlines, inbox state, and outbox messages.
 `ESoft.Orders.API` is the composition root, `ESoft.Orders.Application` owns the MediatR use cases and transport-independent publisher port, `ESoft.Orders.Domain` owns the order aggregate and repository contract, and `ESoft.Orders.Infrastructure` owns the saga, repository, integration-message mappings, and MassTransit adapters.
 
 Flow:
@@ -26,24 +50,25 @@ Compensation on shipping failure:
 
 `ShipmentFailed -> RefundPayment -> ReleaseInventory -> CancelOrder`
 
-Integration messages are grouped by bounded context under `ESoft.Contracts`; the major version appears in the folder and CLR namespace, while message class/file names retain clean business names. The P1 migration replaced the original unversioned local/demo message identities atomically. Drain or purge queues containing the old CLR message types and clear unfinished saga keys using the configured Redis key prefix before running the updated services against existing RabbitMQ/Redis instances.
+Integration messages are grouped by bounded context under `ESoft.Contracts`; the major version appears in the folder and CLR namespace, while message class/file names retain clean business names. The P1 migration replaced the original unversioned local/demo message identities atomically. Drain or purge queues containing the old CLR message types before running the updated services against an existing RabbitMQ instance.
 
-Run RabbitMQ and Redis locally:
+Run RabbitMQ locally:
 
 ```powershell
-docker compose -f docker-compose.saga.yml up -d
+docker compose -f docker-compose.saga.yml up -d rabbitmq
 ```
 
-Run the four services in separate terminals:
+After applying the service-owned EF Core migrations, run the five workflow services in separate terminals:
 
 ```powershell
+dotnet run --project ESoft.Products\ESoft.Products.API\ESoft.Products.API.csproj --launch-profile http -- --CatalogSeed:Enabled=true
 dotnet run --project ESoft.Orders\ESoft.Orders.API\ESoft.Orders.API.csproj
 dotnet run --project ESoft.Inventory\ESoft.Inventory.Worker\ESoft.Inventory.Worker.csproj
 dotnet run --project ESoft.Payments\ESoft.Payments.Service\ESoft.Payments.Service.csproj
 dotnet run --project ESoft.Shippings\ESoft.Shippings.Worker\ESoft.Shippings.Worker.csproj
 ```
 
-Post to `POST /api/orders`. Use a `shipToAddress` containing `fail` to trigger the shipment-failure compensation path.
+For the complete success and shipping-compensation walkthrough, run `scripts/demo/Invoke-Feature41Demo.ps1` or follow `docs/implementations/Feature4.1-demo.md`. The demo submits `POST /api/v1/demo-checkout`; an address containing `DEMO-SHIPPING-FAIL` triggers the deterministic compensation path.
 
 ## E-Commerce Services
 
@@ -55,7 +80,7 @@ The solution also contains five independently deployable service foundations. Ea
 - `ESoft.Notifications`: channel-neutral notification delivery and status tracking.
 - `ESoft.Search`: product indexing, keyword search, filtering, and sorting.
 
-The infrastructure implementations are intentionally in-memory for local development and can be replaced behind their domain interfaces. Each API can be started with `dotnet run --project <path-to-api-csproj>`.
+Some service foundations use in-memory adapters for local development, while database-backed and external-search implementations are introduced by later features. Each API can be started with `dotnet run --project <path-to-api-csproj>`.
 
 ## Product catalog management
 
@@ -141,3 +166,38 @@ The browser entry point is `ESoft.Gateway` at `http://localhost:5100`. It routes
 Orders, Inventory, Payments and Shipping use service-owned SQL Server databases and EF Core migrations. Copy `.env.persistence.example` into your local secret/environment setup, set a non-committed SQL password, and start local SQL Server with `docker compose -f docker-compose.persistence.yml up -d`. Applications do not run production migrations automatically.
 
 Restore the pinned local EF tool with `dotnet tool restore`. Migration bundles and validation scripts are under `scripts/persistence`; operational guidance is under `docs/operations`. Each service owns its own `DbContext`, migrations and connection string.
+
+Use this common PowerShell command to apply a service-owned migration:
+
+```powershell
+function Invoke-DatabaseMigration {
+    param(
+        [Parameter(Mandatory)] [string] $DbContext,
+        [Parameter(Mandatory)] [string] $Project,
+        [string] $StartupProject = $Project
+    )
+
+    dotnet tool restore
+    dotnet ef database update --context $DbContext --project $Project --startup-project $StartupProject
+}
+```
+
+Example:
+
+```powershell
+Invoke-DatabaseMigration `
+    -DbContext ProductsDbContext `
+    -Project ESoft.Products\ESoft.Products.Infrastructure\ESoft.Products.Infrastructure.csproj `
+    -StartupProject ESoft.Products\ESoft.Products.API\ESoft.Products.API.csproj
+```
+
+Command Prompt (`cmd.exe`) equivalent:
+
+```bat
+set "DB_CONTEXT=ProductsDbContext"
+set "PROJECT=ESoft.Products\ESoft.Products.Infrastructure\ESoft.Products.Infrastructure.csproj"
+set "STARTUP_PROJECT=ESoft.Products\ESoft.Products.API\ESoft.Products.API.csproj"
+
+dotnet tool restore
+dotnet ef database update --context "%DB_CONTEXT%" --project "%PROJECT%" --startup-project "%STARTUP_PROJECT%"
+```

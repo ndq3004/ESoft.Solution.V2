@@ -91,7 +91,7 @@ builder.Services.AddMassTransit(config =>
             cfg.Host(
                 rabbit.GetValue("Host", "localhost"),
                 rabbit.GetValue<ushort>("Port", 5672),
-                "/",
+                rabbit.GetValue("VirtualHost", "/"),
                 host =>
                 {
                     host.Username(rabbit.GetValue("Username", "guest")!);
@@ -124,14 +124,15 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Catalog
     await seedScope.ServiceProvider.GetRequiredService<OpenSearchCatalogSeedIndexer>()
         .TryIndexAsync(app.Lifetime.ApplicationStopping);
 }
-app.UseEsoftApiFoundation();
-
 // Keep OpenAPI available for service discovery and the monitoring application.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseEsoftApiFoundation();
+
 
 app.UseHttpsRedirection();
 app.UseAuthentication();

@@ -1,6 +1,7 @@
 using ESoft.Payments.Service.Consumers;
 using ESoft.Payments.Service.Domain;
 using ESoft.Payments.Service.Infrastructure;
+using ESoft.Payments.Service.Application;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using ESoft.ServiceDefaults;
@@ -13,6 +14,8 @@ builder.Services.AddDbContext<PaymentsDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Payments")
         ?? throw new InvalidOperationException("ConnectionStrings:Payments is required.")));
 builder.Services.AddScoped<IPaymentRepository, EfPaymentRepository>();
+builder.Services.AddOptions<PaymentDemoOptions>().Bind(builder.Configuration.GetSection("Demo:Payment"));
+builder.Services.AddSingleton<IPaymentAuthorizationAdapter, DeterministicPaymentAuthorizationAdapter>();
 
 builder.Services.AddMassTransit(config =>
 {
@@ -32,7 +35,7 @@ builder.Services.AddMassTransit(config =>
         cfg.Host(
             rabbit.GetValue("Host", "localhost"),
             rabbit.GetValue<ushort>("Port", 5672),
-            "/",
+            rabbit.GetValue("VirtualHost", "/"),
             host =>
         {
             host.Username(rabbit.GetValue("Username", "guest")!);

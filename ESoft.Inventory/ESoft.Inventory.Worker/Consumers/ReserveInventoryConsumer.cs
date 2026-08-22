@@ -32,7 +32,7 @@ public sealed class ReserveInventoryConsumer(
         {
             logger.LogError(ex, "Inventory reservation failed for order {OrderId}.", context.Message.OrderId);
             await context.Publish(new InventoryReservationFailed(
-                Guid.NewGuid(),
+                MessageIdentity.Create(context.Message.OrderId, "inventory-reservation-failed"),
                 context.Message.CorrelationId,
                 DateTimeOffset.UtcNow,
                 context.Message.OrderId,
@@ -47,7 +47,7 @@ public sealed class ReserveInventoryConsumer(
         foreach (var stock in changedStock)
             await AvailabilityPublisher.PublishAsync(context, stock, context.Message.CorrelationId);
         await context.Publish(new InventoryReserved(
-            Guid.NewGuid(),
+            MessageIdentity.Create(context.Message.OrderId, "inventory-reserved"),
             context.Message.CorrelationId,
             DateTimeOffset.UtcNow,
             context.Message.OrderId), context.CancellationToken);

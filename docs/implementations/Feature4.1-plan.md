@@ -1,6 +1,6 @@
 # Feature 4.1 — Reliable Order Workflow Demonstration: implementation plan
 
-**Status:** Planned. Prerequisite: Feature 4 authenticated checkout has accepted an immutable Order and published `OrderSubmitted` through the Orders transactional outbox.
+**Status:** In progress. Feature 4 accepts an immutable Order and publishes `OrderSubmitted` through the Orders transactional outbox. Deterministic adapters, durable terminal Saga states, workflow status UI/API, and in-memory success/compensation coverage are implemented. Provisioned SQL Server/RabbitMQ verification remains pending.
 
 ## Scope and boundary
 
@@ -71,3 +71,7 @@ Owners remain separate: Orders owns the Saga and Order state; Inventory owns sto
 ## Completion criteria for Feature 4.1
 
 A Web-submitted Order can be followed by Order ID/correlation ID from acceptance through inventory reservation, payment authorization and shipment creation to completion. A deliberately failed payment or shipment follows durable, idempotent compensation. Operators can inspect the Saga, inbox/outbox and audit trail without cross-service database writes.
+
+## Demonstration
+
+Follow `docs/implementations/Feature4.1-demo.md` for the repeatable provisioned success and shipping-compensation runs. Automated preflight coverage is in `tests/ESoft.P4.Tests/WorkflowDemonstrationTests.cs`.

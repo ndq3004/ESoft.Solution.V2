@@ -1,6 +1,7 @@
 using ESoft.Shippings.Worker.Consumers;
 using ESoft.Shippings.Worker.Domain;
 using ESoft.Shippings.Worker.Infrastructure;
+using ESoft.Shippings.Worker.Application;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using ESoft.ServiceDefaults;
@@ -13,6 +14,8 @@ builder.Services.AddDbContext<ShippingDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Shipping")
         ?? throw new InvalidOperationException("ConnectionStrings:Shipping is required.")));
 builder.Services.AddScoped<IShipmentRepository, EfShipmentRepository>();
+builder.Services.AddOptions<ShippingDemoOptions>().Bind(builder.Configuration.GetSection("Demo:Shipping"));
+builder.Services.AddSingleton<IShippingCarrierAdapter, DeterministicShippingCarrierAdapter>();
 
 builder.Services.AddMassTransit(config =>
 {
@@ -31,7 +34,7 @@ builder.Services.AddMassTransit(config =>
         cfg.Host(
             rabbit.GetValue("Host", "localhost"),
             rabbit.GetValue<ushort>("Port", 5672),
-            "/",
+            rabbit.GetValue("VirtualHost", "/"),
             host =>
         {
             host.Username(rabbit.GetValue("Username", "guest")!);

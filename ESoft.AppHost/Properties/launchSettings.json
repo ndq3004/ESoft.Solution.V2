@@ -12,6 +12,19 @@
         "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "https://localhost:21090",
         "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22090"
       }
+    },
+    "order-stress": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "https://localhost:17090;http://localhost:15090",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_ENVIRONMENT": "Development",
+        "AppHost__Profile": "OrderStress",
+        "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "https://localhost:21090",
+        "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22090"
+      }
     }
   }
 }

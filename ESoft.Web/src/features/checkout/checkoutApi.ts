@@ -3,6 +3,19 @@ import { cartSessionHeaders, checkoutSnapshot } from "@/features/cart/cartApi";
 
 const baseUrl = import.meta.env.VITE_ORDERS_API_BASE_URL ?? "http://localhost:5057/api/v1";
 export type DemoOrder = { orderId: string; totalAmount: number; status: string };
+export type OrderWorkflow = {
+  orderId: string; correlationId: string; orderStatus: string; sagaState: string;
+  paymentId?: string; shipmentId?: string; failureReason?: string;
+  stages: Array<{ name: string; status: "pending" | "current" | "completed" | "compensated"; detail?: string }>;
+};
+
+export async function getOrderWorkflow(orderId: string): Promise<OrderWorkflow> {
+  const token = accessToken();
+  if (!token) throw new Error("Sign in is required.");
+  return (await axios.get<OrderWorkflow>(`${baseUrl}/order-workflows/${orderId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })).data;
+}
 
 type CheckoutDetails = { email: string; fullName: string; address: string; city: string; postalCode: string };
 const accessToken = () => localStorage.getItem("esoft-access-token");

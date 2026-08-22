@@ -11,6 +11,7 @@ import { CartPage } from "@/pages/CartPage";
 import { CheckoutPage } from "@/pages/CheckoutPage";
 import { AboutPage } from "@/pages/AboutPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { OrderStatusPage } from "@/pages/OrderStatusPage";
 
 const rootRoute = createRootRoute({
   component: AppLayout,
@@ -55,6 +56,11 @@ const checkoutRoute = createRoute({
   path: "/checkout",
   component: CheckoutPage,
 });
+const orderStatusRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/orders/$orderId",
+  component: OrderStatusPage,
+});
 const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/about",
@@ -66,6 +72,7 @@ const routeTree = rootRoute.addChildren([
   productRoute,
   cartRoute,
   checkoutRoute,
+  orderStatusRoute,
   aboutRoute,
 ]);
 export const router = createRouter({

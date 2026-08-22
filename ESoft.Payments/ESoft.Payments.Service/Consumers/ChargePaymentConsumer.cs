@@ -1,5 +1,6 @@
 using ESoft.Contracts.Payments.V1.Commands;
 using ESoft.Contracts.Payments.V1.Events;
+using ESoft.Contracts.Common.V1;
 using ESoft.Payments.Service.Application;
 using MassTransit;
 using MediatR;
@@ -22,7 +23,7 @@ public sealed class ChargePaymentConsumer(
                 context.Message.Currency), context.CancellationToken);
 
             await publishEndpoint.Publish(new PaymentCharged(
-                Guid.NewGuid(),
+                MessageIdentity.Create(context.Message.OrderId, "payment-charged"),
                 context.Message.CorrelationId,
                 DateTimeOffset.UtcNow,
                 context.Message.OrderId,
@@ -32,7 +33,7 @@ public sealed class ChargePaymentConsumer(
         {
             logger.LogError(ex, "Payment failed for order {OrderId}.", context.Message.OrderId);
             await publishEndpoint.Publish(new PaymentFailed(
-                Guid.NewGuid(),
+                MessageIdentity.Create(context.Message.OrderId, "payment-failed"),
                 context.Message.CorrelationId,
                 DateTimeOffset.UtcNow,
                 context.Message.OrderId,

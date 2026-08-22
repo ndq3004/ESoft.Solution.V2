@@ -65,7 +65,6 @@ builder.Services.AddMassTransit(config =>
 {
     config.AddConsumer<CancelOrderConsumer>();
     config.AddConsumer<SendOrderNotificationConsumer>();
-    config.AddDelayedMessageScheduler();
     config.AddEntityFrameworkOutbox<OrdersDbContext>(outbox =>
     {
         outbox.UseSqlServer();
@@ -86,14 +85,13 @@ builder.Services.AddMassTransit(config =>
         cfg.Host(
             rabbit.GetValue("Host", "localhost"),
             rabbit.GetValue<ushort>("Port", 5672),
-            "/",
+            rabbit.GetValue("VirtualHost", "/"),
             host =>
         {
             host.Username(rabbit.GetValue("Username", "guest")!);
             host.Password(rabbit.GetValue("Password", "guest")!);
         });
 
-        cfg.UseDelayedMessageScheduler();
         cfg.UseMessageRetry(retry =>
         {
             retry.Ignore<ArgumentException>();

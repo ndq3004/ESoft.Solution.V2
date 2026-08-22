@@ -10,9 +10,10 @@ production, and no ESoft service depends on it at runtime.
 
 ## Core profile
 
-Core is the default and starts Gateway, Products, and Cart:
+Core starts Gateway, Products, and Cart. Select it explicitly in a Debug build:
 
 ```powershell
+$env:AppHost__Profile = "Core"
 dotnet run --project ESoft.AppHost
 ```
 
@@ -22,12 +23,13 @@ dynamic Products endpoint to Cart and the Products/Cart destinations to Gateway.
 
 ## Full profile
 
-Full starts all executable services and local SQL Server, RabbitMQ, and Redis:
+Full starts all executable services and local SQL Server, RabbitMQ, and Redis. It is the Debug-build default, with local RabbitMQ `guest` credentials supplied automatically:
 
 ```powershell
-$env:AppHost__Profile = "Full"
 dotnet run --project ESoft.AppHost
 ```
+
+Explicit configuration overrides these Debug defaults. Release builds require the profile and RabbitMQ credentials to be configured through environment variables, user-secrets, or the deployment secret store.
 
 The SQL databases use a persistent Docker volume. RabbitMQ uses local
 development credentials from the AppHost configuration and exposes its
@@ -36,6 +38,23 @@ management UI through the Aspire Dashboard.
 AppHost creates database resources and injects connection strings, but it does
 not run EF migrations. Apply reviewed migrations explicitly before expecting
 database-backed services to become ready.
+
+## OrderStress profile
+
+OrderStress starts only the Order critical path: Gateway, Products, Orders,
+Inventory, Payments, Shipping, SQL Server, and RabbitMQ. It excludes Cart,
+Redis, the legacy Payments worker, and unrelated APIs so their resource usage
+does not distort Order load-test results.
+
+Select the dedicated launch profile:
+
+```powershell
+dotnet run --project ESoft.AppHost --launch-profile order-stress
+```
+
+AppHost creates the five service-owned database resources but does not apply
+their EF Core migrations. Apply the Products, Orders, Inventory, Payments, and
+Shipping migrations before starting the load test.
 
 ## Return to independent startup
 

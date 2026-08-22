@@ -69,13 +69,6 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                     context.Saga,
                     MessageIdentity.Create(context.Saga.CorrelationId, "reserve-inventory"),
                     _options.InventoryTimeout))
-                .ThenAsync(context => context.SchedulePublish(
-                    _options.InventoryTimeout,
-                    new InventoryReservationTimedOut(
-                        MessageIdentity.Create(context.Saga.CorrelationId, "inventory-timeout"),
-                        context.Saga.CorrelationId,
-                        DateTimeOffset.UtcNow,
-                        context.Saga.CorrelationId)))
                 .TransitionTo(AwaitingInventory));
 
         During(AwaitingInventory,
@@ -92,13 +85,6 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                     context.Saga,
                     MessageIdentity.Create(context.Saga.CorrelationId, "charge-payment"),
                     _options.PaymentTimeout))
-                .ThenAsync(context => context.SchedulePublish(
-                    _options.PaymentTimeout,
-                    new PaymentChargeTimedOut(
-                        MessageIdentity.Create(context.Saga.CorrelationId, "payment-timeout"),
-                        context.Saga.CorrelationId,
-                        DateTimeOffset.UtcNow,
-                        context.Saga.CorrelationId)))
                 .TransitionTo(AwaitingPayment),
             When(InventoryReservationFailed)
                 .Then(context => context.Saga.FailureReason = context.Message.Reason)
@@ -134,13 +120,6 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                     context.Saga,
                     MessageIdentity.Create(context.Saga.CorrelationId, "ship-order"),
                     _options.ShippingTimeout))
-                .ThenAsync(context => context.SchedulePublish(
-                    _options.ShippingTimeout,
-                    new ShipmentTimedOut(
-                        MessageIdentity.Create(context.Saga.CorrelationId, "shipping-timeout"),
-                        context.Saga.CorrelationId,
-                        DateTimeOffset.UtcNow,
-                        context.Saga.CorrelationId)))
                 .TransitionTo(AwaitingShipping),
             When(PaymentFailed)
                 .Then(context => context.Saga.FailureReason = context.Message.Reason)
@@ -221,19 +200,18 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
 
         During(CancellingOrder,
             When(OrderCancelled)
-                .Finalize(),
+                .TransitionTo(Compensated),
             Ignore(InventoryReservationTimedOut),
             Ignore(PaymentChargeTimedOut),
             Ignore(ShipmentTimedOut));
 
         During(AwaitingNotification,
             When(NotificationSent)
-                .Finalize(),
+                .TransitionTo(Completed),
             Ignore(InventoryReservationTimedOut),
             Ignore(PaymentChargeTimedOut),
             Ignore(ShipmentTimedOut));
 
-        SetCompletedWhenFinalized();
     }
 
     public State AwaitingInventory { get; private set; } = null!;
@@ -243,6 +221,8 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
     public State CompensatingPayment { get; private set; } = null!;
     public State CompensatingInventory { get; private set; } = null!;
     public State CancellingOrder { get; private set; } = null!;
+    public State Completed { get; private set; } = null!;
+    public State Compensated { get; private set; } = null!;
 
     public Event<OrderSubmitted> OrderSubmitted { get; private set; } = null!;
     public Event<InventoryReserved> InventoryReserved { get; private set; } = null!;
