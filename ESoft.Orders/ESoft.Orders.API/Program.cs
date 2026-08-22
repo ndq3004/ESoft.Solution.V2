@@ -47,6 +47,11 @@ builder.Services.AddOptions<OrderWorkflowOptions>()
     .ValidateOnStart();
 builder.Services.AddScoped<IOrderWorkflowRecoveryService, OrderWorkflowRecoveryService>();
 builder.Services.AddHostedService<OrderWorkflowReconciliationWorker>();
+builder.Services.AddSingleton<OrderWorkflowMetricsCollector>(serviceProvider =>
+    new OrderWorkflowMetricsCollector(
+        serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+        serviceProvider.GetRequiredService<ILogger<OrderWorkflowMetricsCollector>>()).Initialize());
+builder.Services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<OrderWorkflowMetricsCollector>());
 builder.Services.AddScoped<IOrderIntegrationEventPublisher, MassTransitOrderIntegrationEventPublisher>();
 builder.Services.AddScoped<ICheckoutPricingCalculator, DeterministicCheckoutPricingCalculator>();
 builder.Services.AddScoped<ICheckoutInventoryValidator, DeterministicCheckoutInventoryValidator>();

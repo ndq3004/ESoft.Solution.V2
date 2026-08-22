@@ -33,6 +33,7 @@ internal static class OpenTelemetryExtensions
             {
                 metrics
                     .AddMeter(OperationalTelemetry.SourceName)
+                    .AddMeter("ESoft.Orders.Workflow")
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation();

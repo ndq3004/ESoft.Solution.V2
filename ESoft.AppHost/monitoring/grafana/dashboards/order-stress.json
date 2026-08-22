@@ -1,0 +1,20 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "panels": [
+    { "id": 1, "title": "HTTP request rate", "type": "timeseries", "targets": [{ "expr": "sum(rate(esoft_http_server_requests_total[1m])) by (service_name)", "refId": "A" }] },
+    { "id": 2, "title": "HTTP P95 duration (ms)", "type": "timeseries", "targets": [{ "expr": "histogram_quantile(0.95, sum(rate(esoft_http_server_duration_milliseconds_bucket[5m])) by (le, service_name))", "refId": "A" }] },
+    { "id": 3, "title": "Order Saga states", "type": "timeseries", "targets": [{ "expr": "sum(esoft_orders_workflows) by (state)", "refId": "A" }] },
+    { "id": 4, "title": "RabbitMQ ready messages", "type": "timeseries", "targets": [{ "expr": "sum(rabbitmq_detailed_queue_messages_ready)", "refId": "A" }] },
+    { "id": 5, "title": "RabbitMQ unacknowledged messages", "type": "timeseries", "targets": [{ "expr": "sum(rabbitmq_detailed_queue_messages_unacknowledged)", "refId": "A" }] },
+    { "id": 6, "title": "Runtime CPU", "type": "timeseries", "targets": [{ "expr": "rate(process_cpu_time_seconds_total[1m])", "refId": "A" }] }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["order", "stress"],
+  "templating": { "list": [] },
+  "time": { "from": "now-15m", "to": "now" },
+  "title": "ESoft Order Stress",
+  "uid": "esoft-order-stress",
+  "version": 1
+}

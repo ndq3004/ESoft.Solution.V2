@@ -92,6 +92,20 @@ static void AddOrderSystem(
     IResourceBuilder<ProjectResource> gateway,
     bool includeFullSystem)
 {
+    var monitoringDirectory = Path.Combine(AppContext.BaseDirectory, "monitoring");
+    var collector = builder.AddContainer("otel-collector", "otel/opentelemetry-collector-contrib", "0.110.0")
+        .WithBindMount(Path.Combine(monitoringDirectory, "otel-collector.yaml"), "/etc/otelcol-contrib/config.yaml", isReadOnly: true)
+        .WithHttpEndpoint(targetPort: 4318, name: "otlp-http")
+        .WithHttpEndpoint(targetPort: 9464, name: "prometheus");
+    var prometheus = builder.AddContainer("prometheus", "prom/prometheus", "v2.54.1")
+        .WithBindMount(Path.Combine(monitoringDirectory, "prometheus.yaml"), "/etc/prometheus/prometheus.yml", isReadOnly: true)
+        .WithHttpEndpoint(targetPort: 9090, name: "http");
+    var grafana = builder.AddContainer("grafana", "grafana/grafana", "11.2.0")
+        .WithBindMount(Path.Combine(monitoringDirectory, "grafana"), "/etc/grafana/provisioning", isReadOnly: true)
+        .WithEnvironment("GF_AUTH_ANONYMOUS_ENABLED", "true")
+        .WithEnvironment("GF_AUTH_ANONYMOUS_ORG_ROLE", "Admin")
+        .WithHttpEndpoint(targetPort: 3000, name: "http");
+
     var sql = builder.AddSqlServer("sqlserver")
         .WithDataVolume();
     var productsDatabase = sql.AddDatabase("Products");
@@ -106,7 +120,8 @@ static void AddOrderSystem(
             "rabbitmq",
             rabbitmqUser,
             rabbitmqPassword)
-        .WithManagementPlugin();
+        .WithManagementPlugin()
+        .WithBindMount(Path.Combine(monitoringDirectory, "rabbitmq-enabled-plugins"), "/etc/rabbitmq/enabled_plugins", isReadOnly: true);
     var orders = builder.AddProject<Projects.ESoft_Orders_API>("orders")
         .WithSharedSecurityConfiguration(builder.Configuration, "Orders")
         .WithExternalHttpEndpoints()
@@ -121,6 +136,10 @@ static void AddOrderSystem(
         .WaitFor(ordersDatabase)
         .WaitFor(rabbitmq);
 
+    ConfigureOrderStressTelemetry(gateway, "esoft-gateway", collector);
+    ConfigureOrderStressTelemetry(products, "esoft-products", collector);
+    ConfigureOrderStressTelemetry(orders, "esoft-orders", collector);
+
     products
         .WithReference(productsDatabase)
         .WithReference(rabbitmq)
@@ -131,7 +150,7 @@ static void AddOrderSystem(
         .WaitFor(productsDatabase)
         .WaitFor(rabbitmq);
 
-    builder.AddProject<Projects.ESoft_Payments_Service>("payments")
+    var payments = builder.AddProject<Projects.ESoft_Payments_Service>("payments")
         .WithReference(paymentsDatabase)
         .WithReference(rabbitmq)
         .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
@@ -140,7 +159,7 @@ static void AddOrderSystem(
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
         .WaitFor(paymentsDatabase)
         .WaitFor(rabbitmq);
-    builder.AddProject<Projects.ESoft_Inventory_Worker>("inventory")
+    var inventory = builder.AddProject<Projects.ESoft_Inventory_Worker>("inventory")
         .WithReference(inventoryDatabase)
         .WithReference(rabbitmq)
         .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
@@ -149,7 +168,7 @@ static void AddOrderSystem(
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
         .WaitFor(inventoryDatabase)
         .WaitFor(rabbitmq);
-    builder.AddProject<Projects.ESoft_Shippings_Worker>("shipping")
+    var shipping = builder.AddProject<Projects.ESoft_Shippings_Worker>("shipping")
         .WithReference(shippingDatabase)
         .WithReference(rabbitmq)
         .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
@@ -158,6 +177,9 @@ static void AddOrderSystem(
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
         .WaitFor(shippingDatabase)
         .WaitFor(rabbitmq);
+    ConfigureOrderStressTelemetry(payments, "esoft-payments", collector);
+    ConfigureOrderStressTelemetry(inventory, "esoft-inventory", collector);
+    ConfigureOrderStressTelemetry(shipping, "esoft-shipping", collector);
     gateway
         .WithReference(orders)
         .WithEnvironment("ReverseProxy__Clusters__orders__Destinations__primary__Address", orders.GetEndpoint("http"));
@@ -211,4 +233,16 @@ static void AddOrderSystem(
         .WithEnvironment("ReverseProxy__Clusters__search__Destinations__primary__Address", search.GetEndpoint("http"))
         .WithEnvironment("ReverseProxy__Clusters__notifications__Destinations__primary__Address", notifications.GetEndpoint("http"))
         .WithEnvironment("ReverseProxy__Clusters__signalr__Destinations__primary__Address", signalr.GetEndpoint("http"));
+}
+
+static void ConfigureOrderStressTelemetry<T>(
+    IResourceBuilder<T> service,
+    string serviceName,
+    IResourceBuilder<ContainerResource> collector)
+    where T : IResourceWithEnvironment
+{
+    service
+        .WithEnvironment("OTEL_SERVICE_NAME", serviceName)
+        .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", collector.GetEndpoint("otlp-http"))
+        .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
 }

@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="monitoring\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ESoft.Gateway\ESoft.Gateway.csproj" />
     <ProjectReference Include="..\ESoft.Products\ESoft.Products.API\ESoft.Products.API.csproj" />
     <ProjectReference Include="..\ESoft.Cart\ESoft.Cart.API\ESoft.Cart.API.csproj" />
