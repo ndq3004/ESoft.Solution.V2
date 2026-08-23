@@ -65,6 +65,11 @@ builder.Services.AddHttpClient<IProductQuoteProvider, HttpProductQuoteProvider>(
 {
     client.BaseAddress = builder.Configuration.GetESoftServiceUri("Products");
 });
+builder.Services.AddHttpClient<IPromotionPricingProvider, HttpPromotionPricingProvider>(client =>
+{
+    client.BaseAddress = builder.Configuration.GetESoftServiceUri("Promotions");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddHttpClient<ICustomerAddressResolver, CustomerAddressResolver>(client =>
 {
     client.BaseAddress = builder.Configuration.GetESoftServiceUri("CRM");

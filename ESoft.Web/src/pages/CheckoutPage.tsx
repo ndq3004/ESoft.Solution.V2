@@ -39,6 +39,7 @@ export function CheckoutPage() {
   const [preview, setPreview] = useState<CheckoutPreview | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [coupon, setCoupon] = useState("");
   const {
     register,
     handleSubmit,
@@ -49,10 +50,10 @@ export function CheckoutPage() {
     setSubmitError(null);
     try {
       if (!preview) {
-        setPreview(await previewCheckout(data));
+        setPreview(await previewCheckout({ ...data, promotionCodes: coupon.trim() ? [coupon.trim()] : [] }));
         return;
       }
-      const result = await submitCheckout(data);
+      const result = await submitCheckout({ ...data, promotionCodes: coupon.trim() ? [coupon.trim()] : [] });
       await clearAuthenticatedCart(items);
       dispatch(clearCart());
       setOrder(result);
@@ -141,6 +142,10 @@ export function CheckoutPage() {
                 </select>
               </label>
             )}
+            <label className="sm:col-span-2">
+              <span className="text-sm font-bold">Coupon code</span>
+              <input value={coupon} onChange={(event) => { setCoupon(event.target.value.toUpperCase()); setPreview(null); }} placeholder="SAVE10" className="focus-ring mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" />
+            </label>
             {submitError && <p className="sm:col-span-2 text-sm text-red-600">{submitError}</p>}
             <button disabled={isSubmitting} className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3.5 font-bold text-white hover:bg-brand-600 disabled:cursor-wait disabled:opacity-70 sm:col-span-2">
               <LockKeyhole size={17} />
@@ -165,6 +170,8 @@ export function CheckoutPage() {
             <div className="flex justify-between"><span>Discount</span><span>-${preview.discountTotal.toFixed(2)}</span></div>
             <div className="flex justify-between"><span>Tax</span><span>${preview.taxTotal.toFixed(2)}</span></div>
             <div className="flex justify-between"><span>Shipping</span><span>${preview.shippingTotal.toFixed(2)}</span></div>
+            {preview.appliedPromotions?.map((promotion) => <div key={promotion.promotionId} className="flex justify-between text-brand-700"><span>{promotion.code}{promotion.freeShipping ? " · Free shipping" : ""}</span><span>Applied</span></div>)}
+            {preview.promotionRejections?.map((rejection) => <p key={rejection.code} className="text-red-600">{rejection.code}: {rejection.reason}</p>)}
           </div>}
           <div className="mt-5 flex justify-between border-t pt-5 text-lg font-black">
             <span>Total</span>

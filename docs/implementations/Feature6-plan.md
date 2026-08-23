@@ -1,6 +1,6 @@
 # Feature 6 — Promotions, coupons and pricing rules
 
-**Status:** Planned on `codex/feature6-promotions-pricing`.
+**Status:** Implemented on `codex/feature6-promotions-pricing`; AppHost end-to-end execution remains environment-gated.
 
 ## Scope and boundaries
 

@@ -25,7 +25,7 @@ public sealed class CheckoutController(
     {
         if (!await CanCreateAsync()) return Forbid();
         var details = await DetailsAsync(request, cancellationToken); if (details is null) return BadRequest(new ProblemDetails { Title = "A valid saved or entered address is required." });
-        return Ok(ToResponse(await checkoutService.PreviewAsync(currentPrincipal.CustomerId!.Value, details, cancellationToken)));
+        return Ok(ToResponse(await checkoutService.PreviewAsync(currentPrincipal.CustomerId!.Value, details, request.PromotionCodes, cancellationToken)));
     }
 
     [HttpPost("submit")]
@@ -36,7 +36,7 @@ public sealed class CheckoutController(
             return BadRequest(new ProblemDetails { Title = "Idempotency-Key is required.", Status = StatusCodes.Status400BadRequest });
 
         var details = await DetailsAsync(request, cancellationToken); if (details is null) return BadRequest(new ProblemDetails { Title = "A valid saved or entered address is required." });
-        var preview = await checkoutService.PreviewAsync(currentPrincipal.CustomerId!.Value, details, cancellationToken);
+        var preview = await checkoutService.PreviewAsync(currentPrincipal.CustomerId!.Value, details, request.PromotionCodes, cancellationToken);
         var result = await mediator.Send(new CreateOrderCommand(
             currentPrincipal.CustomerId!.Value,
             details.ShippingAddress,
@@ -45,7 +45,7 @@ public sealed class CheckoutController(
             currentPrincipal.InternalPrincipalId,
             EsoftRoles.Customer,
             new OrderCheckoutSnapshot(request.ContactEmail, request.ContactName, details.BillingAddress,
-                request.ShippingMethod, request.PaymentMethod, preview.ShippingTotal, preview.CalculatedAtUtc)), cancellationToken);
+                request.ShippingMethod, request.PaymentMethod, preview.ShippingTotal, preview.CalculatedAtUtc), request.PromotionCodes), cancellationToken);
         return Accepted(new CreateOrderResponse(result.OrderId, result.TotalAmount, "Submitted"));
     }
 
@@ -60,6 +60,8 @@ public sealed class CheckoutController(
     }
     private static CheckoutPreviewResponse ToResponse(CheckoutPreview preview) => new(preview.Lines.Select(line =>
         new CheckoutPreviewLineResponse(line.ProductId, line.VariantId, line.Sku, line.DisplayName, line.Quantity,
-            line.UnitPrice, line.LineTotal, line.Currency, line.PriceVersion)).ToArray(), preview.Subtotal,
-        preview.DiscountTotal, preview.TaxTotal, preview.ShippingTotal, preview.Total, preview.Currency, preview.CalculatedAtUtc);
+            line.UnitPrice, line.Discount, line.LineTotal, line.Currency, line.PriceVersion)).ToArray(), preview.Subtotal,
+        preview.DiscountTotal, preview.TaxTotal, preview.ShippingTotal, preview.Total, preview.Currency, preview.CalculatedAtUtc,
+        preview.PromotionRejections?.Select(x => new PromotionRejectionResponse(x.Code, x.Reason)).ToArray(),
+        preview.AppliedPromotions?.Select(x => new AppliedPromotionResponse(x.PromotionId, x.Code, x.PromotionVersion, x.Discount, x.FreeShipping)).ToArray());
 }

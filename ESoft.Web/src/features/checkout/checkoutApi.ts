@@ -17,7 +17,7 @@ export async function getOrderWorkflow(orderId: string): Promise<OrderWorkflow> 
   })).data;
 }
 
-type CheckoutDetails = { email: string; fullName: string; address: string; city: string; postalCode: string; savedShippingAddressId?: string };
+type CheckoutDetails = { email: string; fullName: string; address: string; city: string; postalCode: string; savedShippingAddressId?: string; promotionCodes?: string[] };
 const accessToken = () => localStorage.getItem("esoft-access-token");
 const idempotencyStorageKey = "esoft-checkout-idempotency-key";
 const productionRequest = (details: CheckoutDetails) => ({
@@ -29,11 +29,14 @@ const productionRequest = (details: CheckoutDetails) => ({
   savedBillingAddressId: details.savedShippingAddressId || undefined,
   shippingMethod: "Standard",
   paymentMethod: "DemoCard",
+  promotionCodes: details.promotionCodes ?? [],
 });
 
 export type CheckoutPreview = {
-  lines: Array<{ productId: string; variantId: string; displayName: string; quantity: number; unitPrice: number; lineTotal: number; currency: string }>;
+  lines: Array<{ productId: string; variantId: string; displayName: string; quantity: number; unitPrice: number; discount: number; lineTotal: number; currency: string }>;
   subtotal: number; discountTotal: number; taxTotal: number; shippingTotal: number; total: number; currency: string; calculatedAtUtc: string;
+  promotionRejections?: Array<{ code: string; reason: string }>;
+  appliedPromotions?: Array<{ promotionId: string; code: string; promotionVersion: number; discount: number; freeShipping: boolean }>;
 };
 export type SavedAddress = { id: string; label: string; recipient: string; line1: string; city: string; postalCode: string; countryCode: string; canShip: boolean; isDefaultShipping: boolean };
 export async function getSavedAddresses(): Promise<SavedAddress[]> {

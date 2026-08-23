@@ -10,7 +10,8 @@ public sealed record CreateOrderCommand(
     string IdempotencyKey,
     Guid? ActorId = null,
     string ActorType = "Customer",
-    OrderCheckoutSnapshot? Checkout = null) : IRequest<CreateOrderResult>;
+    OrderCheckoutSnapshot? Checkout = null,
+    IReadOnlyCollection<string>? PromotionCodes = null) : IRequest<CreateOrderResult>;
 
 public sealed record CreateOrderResult(Guid OrderId, decimal TotalAmount);
 public sealed record RequestedOrderLine(Guid ProductId, Guid? VariantId, int Quantity);

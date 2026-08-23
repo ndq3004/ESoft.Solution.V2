@@ -11,7 +11,8 @@ public static class OrderSubmissionFingerprint
         Guid customerId,
         string shipToAddress,
         IEnumerable<RequestedOrderLine> lines,
-        OrderCheckoutSnapshot? checkout = null)
+        OrderCheckoutSnapshot? checkout = null,
+        IEnumerable<string>? promotionCodes = null)
     {
         var canonicalLines = lines.Select(line => string.Join('|',
             line.ProductId.ToString("N"),
@@ -26,6 +27,7 @@ public static class OrderSubmissionFingerprint
             checkout?.BillingAddress.Trim() ?? string.Empty,
             checkout?.ShippingMethod.Trim().ToUpperInvariant() ?? string.Empty,
             checkout?.PaymentMethod.Trim().ToUpperInvariant() ?? string.Empty,
+            string.Join('|', (promotionCodes ?? []).Select(x => x.Trim().ToUpperInvariant()).OrderBy(x => x, StringComparer.Ordinal)),
             string.Join('\n', canonicalLines));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }

@@ -110,6 +110,7 @@ static void AddOrderSystem(
         .WithDataVolume();
     var productsDatabase = sql.AddDatabase("Products");
     var ordersDatabase = sql.AddDatabase("Orders");
+    var promotionsDatabase = sql.AddDatabase("Promotions");
     var paymentsDatabase = sql.AddDatabase("Payments");
     var inventoryDatabase = sql.AddDatabase("Inventory");
     var shippingDatabase = sql.AddDatabase("Shipping");
@@ -122,17 +123,24 @@ static void AddOrderSystem(
             rabbitmqPassword)
         .WithManagementPlugin()
         .WithBindMount(Path.Combine(monitoringDirectory, "rabbitmq-enabled-plugins"), "/etc/rabbitmq/enabled_plugins", isReadOnly: true);
+    var promotions = builder.AddProject<Projects.ESoft_Promotions_API>("promotions")
+        .WithSharedSecurityConfiguration(builder.Configuration, "Promotions")
+        .WithExternalHttpEndpoints()
+        .WithReference(promotionsDatabase)
+        .WaitFor(promotionsDatabase);
     var orders = builder.AddProject<Projects.ESoft_Orders_API>("orders")
         .WithSharedSecurityConfiguration(builder.Configuration, "Orders")
         .WithExternalHttpEndpoints()
         .WithReference(ordersDatabase)
         .WithReference(rabbitmq)
         .WithReference(products)
+        .WithReference(promotions)
         .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
         .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
         .WithEnvironment("RabbitMq__Username", rabbitmqUser)
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
         .WithEnvironment("Services__Products", products.GetEndpoint("http"))
+        .WithEnvironment("Services__Promotions", promotions.GetEndpoint("http"))
         .WaitFor(ordersDatabase)
         .WaitFor(rabbitmq);
 
@@ -182,7 +190,9 @@ static void AddOrderSystem(
     ConfigureOrderStressTelemetry(shipping, "esoft-shipping", collector);
     gateway
         .WithReference(orders)
-        .WithEnvironment("ReverseProxy__Clusters__orders__Destinations__primary__Address", orders.GetEndpoint("http"));
+        .WithReference(promotions)
+        .WithEnvironment("ReverseProxy__Clusters__orders__Destinations__primary__Address", orders.GetEndpoint("http"))
+        .WithEnvironment("ReverseProxy__Clusters__promotions__Destinations__primary__Address", promotions.GetEndpoint("http"));
 
     if (!includeFullSystem)
     {
@@ -197,9 +207,6 @@ static void AddOrderSystem(
         .WithExternalHttpEndpoints();
     var crm = builder.AddProject<Projects.ESoft_CRM_API>("crm")
         .WithSharedSecurityConfiguration(builder.Configuration, "CRM")
-        .WithExternalHttpEndpoints();
-    var promotions = builder.AddProject<Projects.ESoft_Promotions_API>("promotions")
-        .WithSharedSecurityConfiguration(builder.Configuration, "Promotions")
         .WithExternalHttpEndpoints();
     var search = builder.AddProject<Projects.ESoft_Search_API>("search")
         .WithSharedSecurityConfiguration(builder.Configuration, "Search")
@@ -223,13 +230,11 @@ static void AddOrderSystem(
     gateway
         .WithReference(identity)
         .WithReference(crm)
-        .WithReference(promotions)
         .WithReference(search)
         .WithReference(notifications)
         .WithReference(signalr)
         .WithEnvironment("ReverseProxy__Clusters__identity__Destinations__primary__Address", identity.GetEndpoint("http"))
         .WithEnvironment("ReverseProxy__Clusters__crm__Destinations__primary__Address", crm.GetEndpoint("http"))
-        .WithEnvironment("ReverseProxy__Clusters__promotions__Destinations__primary__Address", promotions.GetEndpoint("http"))
         .WithEnvironment("ReverseProxy__Clusters__search__Destinations__primary__Address", search.GetEndpoint("http"))
         .WithEnvironment("ReverseProxy__Clusters__notifications__Destinations__primary__Address", notifications.GetEndpoint("http"))
         .WithEnvironment("ReverseProxy__Clusters__signalr__Destinations__primary__Address", signalr.GetEndpoint("http"));

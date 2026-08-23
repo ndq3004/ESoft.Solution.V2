@@ -51,7 +51,7 @@ public sealed class Order
     public decimal TaxTotal => _lines.Sum(line => line.Tax);
     public decimal TotalAmount => _lines.Sum(line => line.LineTotal) + ShippingTotal;
 
-    public static Order Submit(Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines, OrderCheckoutSnapshot? checkout = null, IEnumerable<AppliedPromotionSnapshot>? promotions = null)
+    public static Order Submit(Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines, OrderCheckoutSnapshot? checkout = null, IEnumerable<AppliedPromotionSnapshot>? promotions = null, Guid? id = null)
     {
         var orderLines = lines.ToArray();
         if (customerId == Guid.Empty) throw new ArgumentException("Customer id is required.", nameof(customerId));
@@ -61,7 +61,7 @@ public sealed class Order
             throw new ArgumentException("Order lines contain invalid product, quantity or monetary values.", nameof(lines));
         if (orderLines.Select(x => x.Currency).Distinct(StringComparer.OrdinalIgnoreCase).Count() != 1)
             throw new ArgumentException("All order lines must use the same currency.", nameof(lines));
-        return new Order(Guid.NewGuid(), customerId, shipToAddress.Trim(), orderLines, checkout, promotions);
+        return new Order(id ?? Guid.NewGuid(), customerId, shipToAddress.Trim(), orderLines, checkout, promotions);
     }
 
     public void Cancel()

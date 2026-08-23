@@ -40,7 +40,7 @@ public sealed class PromotionHappyPathTests
         await service.CreateAsync(new CreatePromotion("ONCE", DiscountType.FixedAmount, 5, 0, "USD", now.AddMinutes(-1), now.AddHours(1)));
         var customer = Guid.NewGuid(); var order = Guid.NewGuid();
         Assert.True(await service.RedeemAsync("ONCE", customer, order));
-        Assert.False(await service.RedeemAsync("ONCE", customer, order));
+        Assert.True(await service.RedeemAsync("ONCE", customer, order));
     }
 
     [Fact]
@@ -64,5 +64,28 @@ public sealed class PromotionHappyPathTests
         Assert.False(await service.RedeemAsync("LIMIT", customer1, Guid.NewGuid()));
         Assert.True(await service.RedeemAsync("LIMIT", Guid.NewGuid(), Guid.NewGuid()));
         Assert.False(await service.RedeemAsync("LIMIT", Guid.NewGuid(), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task Concurrent_reservations_cannot_exceed_usage_limit()
+    {
+        var service = new PromotionService(new InMemoryPromotionRepository());
+        var now = DateTimeOffset.UtcNow;
+        await service.CreateAsync(new CreatePromotion("RACE", DiscountType.FixedAmount, 5, 0, "USD", now.AddMinutes(-1), now.AddHours(1), 1));
+        var attempts = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => service.RedeemAsync("RACE", Guid.NewGuid(), Guid.NewGuid())));
+        Assert.Equal(1, attempts.Count(x => x));
+    }
+
+    [Fact]
+    public async Task Evaluation_applies_stackable_codes_in_priority_order_and_free_shipping()
+    {
+        var service = new PromotionService(new InMemoryPromotionRepository());
+        var now = DateTimeOffset.UtcNow;
+        await service.CreateAsync(new CreatePromotion("FIVE", DiscountType.FixedAmount, 5, 0, "USD", now.AddMinutes(-1), now.AddHours(1), Priority: 10));
+        await service.CreateAsync(new CreatePromotion("TEN", DiscountType.Percentage, 10, 0, "USD", now.AddMinutes(-1), now.AddHours(1), Priority: 1));
+        await service.CreateAsync(new CreatePromotion("SHIP", DiscountType.FreeShipping, 0, 0, "USD", now.AddMinutes(-1), now.AddHours(1)));
+        var result = await service.EvaluateAsync(new PromotionEvaluationInput(Guid.NewGuid(), [new PromotionLine(Guid.NewGuid(), 100, [])], 100, "USD", now, ["TEN", "FIVE", "SHIP"]));
+        Assert.Equal(15m, result.DiscountTotal);
+        Assert.True(result.FreeShipping);
     }
 }

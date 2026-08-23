@@ -27,11 +27,13 @@ public sealed record CheckoutPreview(
     decimal ShippingTotal,
     decimal Total,
     string Currency,
-    DateTimeOffset CalculatedAtUtc);
+    DateTimeOffset CalculatedAtUtc,
+    IReadOnlyCollection<PromotionRejection>? PromotionRejections = null,
+    IReadOnlyCollection<AppliedPromotionPricing>? AppliedPromotions = null);
 
 public sealed record CheckoutPreviewLine(
     Guid ProductId, Guid VariantId, string Sku, string DisplayName, int Quantity,
-    decimal UnitPrice, decimal LineTotal, string Currency, Guid PriceVersion);
+    decimal UnitPrice, decimal Discount, decimal LineTotal, string Currency, Guid PriceVersion);
 
 public interface ICheckoutPricingCalculator
 {
@@ -49,11 +51,13 @@ public sealed class CheckoutService(
     ICheckoutCartProvider cartProvider,
     IProductQuoteProvider quoteProvider,
     ICheckoutPricingCalculator calculator,
-    ICheckoutInventoryValidator inventoryValidator)
+    ICheckoutInventoryValidator inventoryValidator,
+    IPromotionPricingProvider promotions)
 {
     public async Task<CheckoutPreview> PreviewAsync(
         Guid customerId,
         CheckoutDetails details,
+        IReadOnlyCollection<string>? promotionCodes = null,
         CancellationToken cancellationToken = default)
     {
         var cart = await cartProvider.GetAsync(customerId, cancellationToken);
@@ -68,14 +72,18 @@ public sealed class CheckoutService(
         {
             var quote = await quoteProvider.GetAsync(requested.ProductId, requested.VariantId, calculatedAtUtc, cancellationToken);
             lines.Add(new CheckoutPreviewLine(quote.ProductId, quote.VariantId, quote.Sku, quote.DisplayName,
-                requested.Quantity, quote.UnitPrice.Amount, quote.UnitPrice.Amount * requested.Quantity,
+                requested.Quantity, quote.UnitPrice.Amount, 0m, quote.UnitPrice.Amount * requested.Quantity,
                 quote.UnitPrice.Currency.Code, quote.PriceVersion));
         }
         var currency = lines.Select(line => line.Currency).Distinct(StringComparer.OrdinalIgnoreCase).Single();
         var subtotal = lines.Sum(line => line.LineTotal);
-        var totals = calculator.Calculate(subtotal, currency, details.ShippingMethod);
-        return new CheckoutPreview(lines, subtotal, totals.Discount, totals.Tax, totals.Shipping,
-            subtotal - totals.Discount + totals.Tax + totals.Shipping, currency, calculatedAtUtc);
+        var pricing = await promotions.EvaluateAsync(new PromotionPricingRequest(customerId, Guid.Empty,
+            lines.Select(x => new PromotionPricingLine(x.ProductId, x.LineTotal, [])).ToArray(), subtotal, currency, calculatedAtUtc, promotionCodes ?? []), cancellationToken);
+        var adjustedLines = ApplyDiscount(lines, pricing.DiscountTotal);
+        var totals = calculator.Calculate(subtotal - pricing.DiscountTotal, currency, details.ShippingMethod);
+        if (pricing.FreeShipping) totals = totals with { Shipping = 0m };
+        return new CheckoutPreview(adjustedLines, subtotal, pricing.DiscountTotal, totals.Tax, totals.Shipping,
+            subtotal - pricing.DiscountTotal + totals.Tax + totals.Shipping, currency, calculatedAtUtc, pricing.Rejections, pricing.Applied);
     }
 
     private static void Validate(CheckoutDetails details, IReadOnlyCollection<CheckoutLineInput> lines)
@@ -86,5 +94,9 @@ public sealed class CheckoutService(
             string.IsNullOrWhiteSpace(details.ShippingAddress) || string.IsNullOrWhiteSpace(details.BillingAddress) ||
             string.IsNullOrWhiteSpace(details.ShippingMethod) || string.IsNullOrWhiteSpace(details.PaymentMethod))
             throw new ArgumentException("Checkout contact, addresses, shipping method and payment method are required.", nameof(details));
+    }
+    private static IReadOnlyCollection<CheckoutPreviewLine> ApplyDiscount(IReadOnlyCollection<CheckoutPreviewLine> lines, decimal discount)
+    {
+        var remaining = discount; return lines.Select(line => { var lineDiscount = Math.Min(remaining, line.LineTotal); remaining -= lineDiscount; return line with { Discount = lineDiscount, LineTotal = line.LineTotal - lineDiscount }; }).ToArray();
     }
 }

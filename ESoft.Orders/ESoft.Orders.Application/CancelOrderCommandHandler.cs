@@ -9,6 +9,7 @@ public sealed record CancelOrderCommand(Guid OrderId, string Reason) : IRequest;
 public sealed class CancelOrderCommandHandler(
     IOrderRepository orderRepository,
     IOrderUnitOfWork unitOfWork,
+    IPromotionPricingProvider promotions,
     IOrderIntegrationEventPublisher integrationEventPublisher,
     ILogger<CancelOrderCommandHandler> logger) : IRequestHandler<CancelOrderCommand>
 {
@@ -21,6 +22,8 @@ public sealed class CancelOrderCommandHandler(
 
         await integrationEventPublisher.PublishCancelledAsync(request.OrderId, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        foreach (var promotion in order.AppliedPromotions)
+            await promotions.ReleaseAsync(promotion.PromotionId, order.CustomerId, order.Id, cancellationToken);
         logger.LogWarning("Order {OrderId} cancelled. Reason: {Reason}", request.OrderId, request.Reason);
     }
 }
