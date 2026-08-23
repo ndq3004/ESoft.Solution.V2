@@ -43,6 +43,22 @@ public sealed class PromotionsController(
         return Created($"/api/v1/promotions/{promotion.Code}", ToResponse(promotion));
     }
 
+    [Authorize(Policy = EsoftPolicies.PromotionsManage)]
+    [HttpPost("{code}/activate")]
+    public Task<ActionResult<PromotionResponse>> Activate(string code, CancellationToken cancellationToken) => SetActive(code, true, cancellationToken);
+
+    [Authorize(Policy = EsoftPolicies.PromotionsManage)]
+    [HttpPost("{code}/deactivate")]
+    public Task<ActionResult<PromotionResponse>> Deactivate(string code, CancellationToken cancellationToken) => SetActive(code, false, cancellationToken);
+
+    private async Task<ActionResult<PromotionResponse>> SetActive(string code, bool active, CancellationToken cancellationToken)
+    {
+        var promotion = await service.SetActiveAsync(code, active, cancellationToken);
+        if (promotion is null) return NotFound();
+        audit.Write(new AuditEvent(active ? "promotion.activated" : "promotion.deactivated", "Promotion", promotion.Id.ToString(), "Succeeded", DateTimeOffset.UtcNow));
+        return Ok(ToResponse(promotion));
+    }
+
     [AllowAnonymous]
     [HttpPost("evaluate")]
     public async Task<ActionResult<PromotionEvaluationResponse>> Evaluate(
@@ -61,7 +77,9 @@ public sealed class PromotionsController(
             result.Total,
             result.Applied,
             result.Currency,
-            result.CalculationTimeUtc));
+            result.CalculationTimeUtc,
+            result.PromotionId,
+            result.PromotionVersion));
     }
 
     private static DiscountType ParseDiscountType(string discountType) =>
@@ -78,5 +96,7 @@ public sealed class PromotionsController(
             promotion.MinimumSpend,
             promotion.StartsAt,
             promotion.EndsAt,
-            promotion.Currency);
+            promotion.Currency,
+            promotion.IsActive,
+            promotion.Version);
 }

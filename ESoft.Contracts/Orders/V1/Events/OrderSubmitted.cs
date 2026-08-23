@@ -12,4 +12,7 @@ public sealed record OrderSubmitted(
     IReadOnlyCollection<OrderLine> Lines,
     decimal TotalAmount,
     string Currency = "USD",
-    MessageActor? Actor = null);
+    MessageActor? Actor = null,
+    IReadOnlyCollection<AppliedPromotionSnapshot> Promotions = null!);
+
+public sealed record AppliedPromotionSnapshot(Guid PromotionId, string Code, int PromotionVersion, decimal DiscountAmount, string Currency, DateTimeOffset CalculatedAtUtc);

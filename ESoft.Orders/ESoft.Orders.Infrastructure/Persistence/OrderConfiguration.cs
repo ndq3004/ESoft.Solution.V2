@@ -28,9 +28,17 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(x => x.Status);
         builder.HasMany(x => x.Lines).WithOne().HasForeignKey("OrderId").OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(x => x.StatusHistory).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(x => x.AppliedPromotions).WithOne().HasForeignKey("OrderId").OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(x => x.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(x => x.StatusHistory).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(x => x.AppliedPromotions).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
+}
+
+public sealed class AppliedPromotionSnapshotConfiguration : IEntityTypeConfiguration<AppliedPromotionSnapshot>
+{
+    public void Configure(EntityTypeBuilder<AppliedPromotionSnapshot> builder)
+    { builder.ToTable("OrderPromotionSnapshots"); builder.HasKey(x => x.Id); builder.Property(x => x.Code).HasMaxLength(50).IsRequired(); builder.Property(x => x.Currency).HasMaxLength(3).IsRequired(); builder.Property(x => x.DiscountAmount).HasPrecision(19,4); builder.HasIndex(x => new { x.OrderId, x.PromotionId }); }
 }
 
 public sealed class OrderLineConfiguration : IEntityTypeConfiguration<OrderLine>

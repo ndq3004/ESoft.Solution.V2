@@ -5,6 +5,7 @@
     <ProjectReference Include="..\..\ESoft.ServiceDefaults\ESoft.ServiceDefaults.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.28" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.4"><PrivateAssets>all</PrivateAssets></PackageReference>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ESoft.Promotions.Application\ESoft.Promotions.Application.csproj" />

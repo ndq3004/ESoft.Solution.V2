@@ -4,9 +4,10 @@ public sealed class Order
 {
     private readonly List<OrderLine> _lines = [];
     private readonly List<OrderStatusHistory> _statusHistory = [];
+    private readonly List<AppliedPromotionSnapshot> _appliedPromotions = [];
     private Order() { }
 
-    private Order(Guid id, Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines, OrderCheckoutSnapshot? checkout)
+    private Order(Guid id, Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines, OrderCheckoutSnapshot? checkout, IEnumerable<AppliedPromotionSnapshot>? promotions)
     {
         Id = id;
         CustomerId = customerId;
@@ -21,6 +22,8 @@ public sealed class Order
         Status = OrderStatus.Submitted;
         SubmittedAtUtc = UpdatedAtUtc = DateTimeOffset.UtcNow;
         _lines.AddRange(lines);
+        _appliedPromotions.AddRange(promotions ?? []);
+        foreach (var promotion in _appliedPromotions) promotion.OrderId = id;
         Currency = _lines.Select(x => x.Currency).Distinct(StringComparer.OrdinalIgnoreCase).Single();
         _statusHistory.Add(OrderStatusHistory.Create(id, Status, SubmittedAtUtc));
     }
@@ -42,12 +45,13 @@ public sealed class Order
     public long ConcurrencyVersion { get; private set; } = 1;
     public IReadOnlyCollection<OrderLine> Lines => _lines;
     public IReadOnlyCollection<OrderStatusHistory> StatusHistory => _statusHistory;
+    public IReadOnlyCollection<AppliedPromotionSnapshot> AppliedPromotions => _appliedPromotions;
     public decimal Subtotal => _lines.Sum(line => line.Quantity * line.UnitPrice);
     public decimal DiscountTotal => _lines.Sum(line => line.Discount);
     public decimal TaxTotal => _lines.Sum(line => line.Tax);
     public decimal TotalAmount => _lines.Sum(line => line.LineTotal) + ShippingTotal;
 
-    public static Order Submit(Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines, OrderCheckoutSnapshot? checkout = null)
+    public static Order Submit(Guid customerId, string shipToAddress, IEnumerable<OrderLine> lines, OrderCheckoutSnapshot? checkout = null, IEnumerable<AppliedPromotionSnapshot>? promotions = null)
     {
         var orderLines = lines.ToArray();
         if (customerId == Guid.Empty) throw new ArgumentException("Customer id is required.", nameof(customerId));
@@ -57,7 +61,7 @@ public sealed class Order
             throw new ArgumentException("Order lines contain invalid product, quantity or monetary values.", nameof(lines));
         if (orderLines.Select(x => x.Currency).Distinct(StringComparer.OrdinalIgnoreCase).Count() != 1)
             throw new ArgumentException("All order lines must use the same currency.", nameof(lines));
-        return new Order(Guid.NewGuid(), customerId, shipToAddress.Trim(), orderLines, checkout);
+        return new Order(Guid.NewGuid(), customerId, shipToAddress.Trim(), orderLines, checkout, promotions);
     }
 
     public void Cancel()
@@ -78,6 +82,9 @@ public sealed record OrderCheckoutSnapshot(
     string PaymentMethod,
     decimal ShippingTotal,
     DateTimeOffset CalculatedAtUtc);
+
+public sealed record AppliedPromotionSnapshot(Guid PromotionId, string Code, int PromotionVersion, decimal DiscountAmount, string Currency, DateTimeOffset CalculatedAtUtc)
+{ public Guid Id { get; set; } = Guid.NewGuid(); public Guid OrderId { get; set; } }
 
 public sealed class OrderStatusHistory
 {

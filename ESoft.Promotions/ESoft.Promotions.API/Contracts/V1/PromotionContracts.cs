@@ -19,7 +19,9 @@ public sealed record PromotionResponse(
     decimal MinimumSpend,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
-    string Currency);
+    string Currency,
+    bool IsActive = true,
+    int Version = 1);
 
 public sealed record EvaluatePromotionRequest(
     [property: Required, StringLength(50)] string Code,
@@ -33,4 +35,6 @@ public sealed record PromotionEvaluationResponse(
     decimal Total,
     bool Applied,
     string Currency,
-    DateTimeOffset CalculationTimeUtc);
+    DateTimeOffset CalculationTimeUtc,
+    Guid? PromotionId = null,
+    int? PromotionVersion = null);

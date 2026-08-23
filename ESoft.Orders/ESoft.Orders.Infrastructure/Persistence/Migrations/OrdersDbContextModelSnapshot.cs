@@ -22,6 +22,45 @@ namespace ESoft.Orders.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ESoft.Orders.Domain.AppliedPromotionSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CalculatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PromotionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("PromotionVersion")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId", "PromotionId");
+
+                    b.ToTable("OrderPromotionSnapshots", (string)null);
+                });
+
             modelBuilder.Entity("ESoft.Orders.Domain.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -503,6 +542,15 @@ namespace ESoft.Orders.Infrastructure.Persistence.Migrations
                     b.ToTable("OutboxState");
                 });
 
+            modelBuilder.Entity("ESoft.Orders.Domain.AppliedPromotionSnapshot", b =>
+                {
+                    b.HasOne("ESoft.Orders.Domain.Order", null)
+                        .WithMany("AppliedPromotions")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ESoft.Orders.Domain.OrderLine", b =>
                 {
                     b.HasOne("ESoft.Orders.Domain.Order", null)
@@ -534,6 +582,8 @@ namespace ESoft.Orders.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ESoft.Orders.Domain.Order", b =>
                 {
+                    b.Navigation("AppliedPromotions");
+
                     b.Navigation("Lines");
 
                     b.Navigation("StatusHistory");

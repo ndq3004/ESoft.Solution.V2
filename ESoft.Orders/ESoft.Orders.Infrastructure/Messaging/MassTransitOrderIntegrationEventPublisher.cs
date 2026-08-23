@@ -36,7 +36,8 @@ public sealed class MassTransitOrderIntegrationEventPublisher(IPublishEndpoint p
             order.Currency,
             actorId is { } trustedActorId
                 ? new MessageActor(trustedActorId, actorType, order.CustomerId)
-                : null);
+                : null,
+            order.AppliedPromotions.Select(x => new ESoft.Contracts.Orders.V1.Events.AppliedPromotionSnapshot(x.PromotionId, x.Code, x.PromotionVersion, x.DiscountAmount, x.Currency, x.CalculatedAtUtc)).ToArray());
 
         return publishEndpoint.Publish(message, cancellationToken);
     }
