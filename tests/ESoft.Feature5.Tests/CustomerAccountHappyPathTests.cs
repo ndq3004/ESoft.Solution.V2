@@ -1,5 +1,6 @@
 using ESoft.CRM.Domain.Entities;
 using Xunit;
+using ESoft.Core.Logging;
 
 namespace ESoft.Feature5.Tests;
 
@@ -59,5 +60,13 @@ public sealed class CustomerAccountHappyPathTests
         Assert.Equal(address.Id, snapshot.AddressId);
         Assert.Equal("1 Main Street", snapshot.Line1);
         Assert.Equal("10110", snapshot.PostalCode);
+    }
+
+    [Fact]
+    public void Pii_redactor_removes_email_and_authorization_tokens()
+    {
+        var value = PiiRedactor.Redact("email=an@example.com Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.token");
+        Assert.DoesNotContain("an@example.com", value);
+        Assert.DoesNotContain("eyJhbGci", value);
     }
 }

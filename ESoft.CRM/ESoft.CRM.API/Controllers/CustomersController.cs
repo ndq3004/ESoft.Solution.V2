@@ -1,120 +1,108 @@
 using ESoft.CRM.API.Contracts.V1;
 using ESoft.CRM.Application.Commands;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
+using ESoft.CRM.Domain.Entities;
+using ESoft.CRM.Infrastructure.Persistence;
 using Esoft.Core.Security;
 using ESoft.Authorization.Abstractions;
-using ESoft.CRM.Infrastructure.Persistence;
-using ESoft.CRM.Domain.Entities;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace ESoft.CRM.API.Controllers
+namespace ESoft.CRM.API.Controllers;
+
+[ApiController, Route("api/v1/customers"), Authorize]
+public sealed class CustomersController(IMediator mediator, ICurrentPrincipal principal, IAuthorizationService authorization, WriteDbContext db) : ControllerBase
 {
-    [ApiController]
-    [Route("api/v1/customers")]
-    [Authorize]
-    public class CustomersController : ControllerBase
+    [HttpGet("me")]
+    public async Task<ActionResult<ProfileResponse>> GetMe(CancellationToken ct)
+    { var c = await Customer(false, ct); if (c is null) return NotFound(); Etag(c.Version); return Ok(Profile(c)); }
+
+    [HttpPut("me")]
+    public async Task<ActionResult<ProfileResponse>> UpdateMe(UpdateProfileRequest request, CancellationToken ct)
     {
-        private readonly IMediator _mediator;
-        private readonly ICurrentPrincipal _currentPrincipal;
-        private readonly IAuthorizationService _authorization;
-        private readonly WriteDbContext _db;
-
-        public CustomersController(
-            IMediator mediator,
-            ICurrentPrincipal currentPrincipal,
-            IAuthorizationService authorization,
-            WriteDbContext db)
-        {
-            _mediator = mediator;
-            _currentPrincipal = currentPrincipal;
-            _authorization = authorization;
-            _db = db;
-        }
-
-        [HttpGet("me")]
-        public async Task<ActionResult<ProfileResponse>> GetMe(CancellationToken cancellationToken)
-        {
-            if (_currentPrincipal.CustomerId is not { } customerId) return Forbid();
-            var customer = await _db.Customers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == customerId, cancellationToken);
-            return customer is null ? NotFound() : Ok(new ProfileResponse(customer.Id, customer.Name, customer.Email, customer.Version));
-        }
-
-        [HttpPut("me")]
-        public async Task<ActionResult<ProfileResponse>> UpdateMe(UpdateProfileRequest request, CancellationToken cancellationToken)
-        {
-            if (_currentPrincipal.CustomerId is not { } customerId) return Forbid();
-            var customer = await _db.Customers.SingleOrDefaultAsync(x => x.Id == customerId, cancellationToken);
-            if (customer is null) { customer = new Customer(customerId, request.Name, request.Email); _db.Customers.Add(customer); }
-            else customer.UpdateProfile(request.Name, request.Email);
-            await _db.SaveChangesAsync(cancellationToken);
-            return Ok(new ProfileResponse(customer.Id, customer.Name, customer.Email, customer.Version));
-        }
-
-        [HttpGet("me/addresses")]
-        public async Task<ActionResult<IReadOnlyList<AddressResponse>>> GetAddresses(CancellationToken cancellationToken)
-        {
-            if (_currentPrincipal.CustomerId is not { } customerId) return Forbid();
-            var addresses = await _db.CustomerAddresses.AsNoTracking().Where(x => x.CustomerId == customerId).OrderBy(x => x.Label).Select(x => new AddressResponse(x.Id, x.Label, x.Recipient, x.Line1, x.City, x.PostalCode, x.CountryCode, x.CanShip, x.CanBill, x.IsDefaultShipping, x.IsDefaultBilling)).ToListAsync(cancellationToken);
-            return Ok(addresses);
-        }
-
-        [HttpPost("me/addresses")]
-        public async Task<ActionResult<AddressResponse>> AddAddress(AddressRequest request, CancellationToken cancellationToken)
-        {
-            if (_currentPrincipal.CustomerId is not { } customerId) return Forbid();
-            var customer = await _db.Customers.Include(x => x.Addresses).SingleOrDefaultAsync(x => x.Id == customerId, cancellationToken);
-            if (customer is null) return NotFound();
-            var address = customer.AddAddress(request.Label, request.Recipient, request.Line1, request.City, request.PostalCode, request.CountryCode, request.CanShip, request.CanBill);
-            await _db.SaveChangesAsync(cancellationToken);
-            return Created($"/api/v1/customers/me/addresses/{address.Id}", ToResponse(address));
-        }
-
-        [HttpPost("me/addresses/{addressId:guid}/default-shipping")]
-        public Task<IActionResult> SetDefaultShipping(Guid addressId, CancellationToken cancellationToken) => SetDefault(addressId, true, cancellationToken);
-
-        [HttpPost("me/addresses/{addressId:guid}/default-billing")]
-        public Task<IActionResult> SetDefaultBilling(Guid addressId, CancellationToken cancellationToken) => SetDefault(addressId, false, cancellationToken);
-
-        private async Task<IActionResult> SetDefault(Guid addressId, bool shipping, CancellationToken cancellationToken)
-        {
-            if (_currentPrincipal.CustomerId is not { } customerId) return Forbid();
-            var customer = await _db.Customers.Include(x => x.Addresses).SingleOrDefaultAsync(x => x.Id == customerId, cancellationToken);
-            if (customer is null) return NotFound();
-            try { if (shipping) customer.SetDefaultShipping(addressId); else customer.SetDefaultBilling(addressId); await _db.SaveChangesAsync(cancellationToken); return NoContent(); }
-            catch (InvalidOperationException) { return NotFound(); }
-        }
-
-        private static AddressResponse ToResponse(CustomerAddress address) => new(address.Id, address.Label, address.Recipient, address.Line1, address.City, address.PostalCode, address.CountryCode, address.CanShip, address.CanBill, address.IsDefaultShipping, address.IsDefaultBilling);
-
-
-        [HttpPost]
-        public async Task<ActionResult<CustomerResponse>> Create(
-            RegisterCustomerRequest request,
-            CancellationToken cancellationToken)
-        {
-            if (_currentPrincipal.CustomerId is not { } customerId) return Forbid();
-            var authorizationResult = await _authorization.AuthorizeAsync(
-                User,
-                AuthorizationResources.Customer(customerId),
-                EsoftPolicies.CustomersCreate);
-            if (!authorizationResult.Succeeded) return Forbid();
-            var customer = await _mediator.Send(new RegisterCustomerCommand
-            {
-                Id = customerId,
-                Name = request.Name,
-                Email = request.Email,
-                Address = request.Address
-            }, cancellationToken);
-
-            var response = new CustomerResponse(
-                customer.Id,
-                customer.Name,
-                customer.Email,
-                customer.Address);
-
-            return Created($"/api/v1/customers/{customer.Id}", response);
-        }
+        if (principal.CustomerId is not { } id) return Forbid();
+        var c = await db.Customers.SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (c is null) { c = new Customer(id, request.Name, request.Email); db.Customers.Add(c); }
+        else if (!Match(c.Version)) return Stale(); else c.UpdateProfile(request.Name, request.Email);
+        try { await db.SaveChangesAsync(ct); } catch (DbUpdateConcurrencyException) { return Stale(); }
+        Etag(c.Version); return Ok(Profile(c));
     }
+
+    [HttpGet("me/preferences")]
+    public async Task<ActionResult<PreferencesResponse>> GetPreferences(CancellationToken ct)
+    { var c = await Customer(false, ct); if (c is null) return NotFound(); Etag(c.Version); return Ok(Prefs(c)); }
+
+    [HttpPut("me/preferences")]
+    public async Task<ActionResult<PreferencesResponse>> UpdatePreferences(UpdatePreferencesRequest request, CancellationToken ct)
+    {
+        var c = await Customer(true, ct); if (c is null) return NotFound(); if (!Match(c.Version)) return Stale();
+        c.UpdatePreferences(request.Locale, request.MarketingEmailsEnabled);
+        try { await db.SaveChangesAsync(ct); } catch (DbUpdateConcurrencyException) { return Stale(); }
+        Etag(c.Version); return Ok(Prefs(c));
+    }
+
+    [HttpGet("me/addresses")]
+    public async Task<ActionResult<IReadOnlyList<AddressResponse>>> Addresses(CancellationToken ct)
+    {
+        if (principal.CustomerId is not { } id) return Forbid();
+        return Ok(await db.CustomerAddresses.AsNoTracking().Where(x => x.CustomerId == id).OrderBy(x => x.Label).Select(x => ToResponse(x)).ToListAsync(ct));
+    }
+
+    [HttpGet("me/addresses/{id:guid}")]
+    public async Task<ActionResult<AddressResponse>> Address(Guid id, CancellationToken ct)
+    { var a = await FindAddress(id, ct); if (a is null) return NotFound(); Etag(a.Version); return Ok(ToResponse(a)); }
+
+    [HttpPost("me/addresses")]
+    public async Task<ActionResult<AddressResponse>> AddAddress(AddressRequest r, CancellationToken ct)
+    {
+        var c = await Customer(true, ct); if (c is null) return NotFound();
+        var a = c.AddAddress(r.Label, r.Recipient, r.Line1, r.City, r.PostalCode, r.CountryCode, r.CanShip, r.CanBill);
+        await db.SaveChangesAsync(ct); Etag(a.Version); return Created($"/api/v1/customers/me/addresses/{a.Id}", ToResponse(a));
+    }
+
+    [HttpPut("me/addresses/{id:guid}")]
+    public async Task<ActionResult<AddressResponse>> UpdateAddress(Guid id, AddressRequest r, CancellationToken ct)
+    {
+        var c = await Customer(true, ct); var a = c?.Addresses.SingleOrDefault(x => x.Id == id); if (a is null) return NotFound(); if (!Match(a.Version)) return Stale();
+        c!.UpdateAddress(id, r.Label, r.Recipient, r.Line1, r.City, r.PostalCode, r.CountryCode, r.CanShip, r.CanBill);
+        try { await db.SaveChangesAsync(ct); } catch (DbUpdateConcurrencyException) { return Stale(); }
+        Etag(a.Version); return Ok(ToResponse(a));
+    }
+
+    [HttpDelete("me/addresses/{id:guid}")]
+    public async Task<IActionResult> DeleteAddress(Guid id, CancellationToken ct)
+    {
+        var c = await Customer(true, ct); var a = c?.Addresses.SingleOrDefault(x => x.Id == id); if (a is null) return NotFound(); if (!Match(a.Version)) return Stale();
+        c!.DeleteAddress(id); try { await db.SaveChangesAsync(ct); } catch (DbUpdateConcurrencyException) { return Stale(); } return NoContent();
+    }
+
+    [HttpPost("me/addresses/{id:guid}/default-shipping")]
+    public Task<IActionResult> DefaultShipping(Guid id, CancellationToken ct) => Default(id, true, ct);
+    [HttpPost("me/addresses/{id:guid}/default-billing")]
+    public Task<IActionResult> DefaultBilling(Guid id, CancellationToken ct) => Default(id, false, ct);
+
+    [HttpPost]
+    public async Task<ActionResult<CustomerResponse>> Create(RegisterCustomerRequest r, CancellationToken ct)
+    {
+        if (principal.CustomerId is not { } id || !(await authorization.AuthorizeAsync(User, AuthorizationResources.Customer(id), EsoftPolicies.CustomersCreate)).Succeeded) return Forbid();
+        var c = await mediator.Send(new RegisterCustomerCommand { Id = id, Name = r.Name, Email = r.Email, Address = r.Address }, ct);
+        return Created($"/api/v1/customers/{c.Id}", new CustomerResponse(c.Id, c.Name, c.Email, c.Address));
+    }
+
+    private async Task<IActionResult> Default(Guid id, bool shipping, CancellationToken ct)
+    {
+        var c = await Customer(true, ct); var a = c?.Addresses.SingleOrDefault(x => x.Id == id); if (a is null) return NotFound(); if (!Match(a.Version)) return Stale();
+        try { if (shipping) c!.SetDefaultShipping(id); else c!.SetDefaultBilling(id); await db.SaveChangesAsync(ct); return NoContent(); }
+        catch (DbUpdateConcurrencyException) { return Stale(); } catch (InvalidOperationException) { return NotFound(); }
+    }
+    private async Task<Customer?> Customer(bool tracked, CancellationToken ct)
+    { if (principal.CustomerId is not { } id) return null; IQueryable<Customer> q = db.Customers; if (!tracked) q = q.AsNoTracking(); return await q.Include(x => x.Addresses).SingleOrDefaultAsync(x => x.Id == id, ct); }
+    private async Task<CustomerAddress?> FindAddress(Guid id, CancellationToken ct) => principal.CustomerId is { } customerId ? await db.CustomerAddresses.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.CustomerId == customerId, ct) : null;
+    private bool Match(long version) => Request.Headers.IfMatch.Any(x => x.Trim('"') == version.ToString());
+    private ActionResult Stale() => Conflict(new ProblemDetails { Title = "The resource was changed by another request.", Status = StatusCodes.Status409Conflict });
+    private void Etag(long version) => Response.Headers.ETag = $"\"{version}\"";
+    private static ProfileResponse Profile(Customer x) => new(x.Id, x.Name, x.Email, x.Version);
+    private static PreferencesResponse Prefs(Customer x) => new(x.Locale, x.MarketingEmailsEnabled, x.Version);
+    private static AddressResponse ToResponse(CustomerAddress x) => new(x.Id, x.Label, x.Recipient, x.Line1, x.City, x.PostalCode, x.CountryCode, x.CanShip, x.CanBill, x.IsDefaultShipping, x.IsDefaultBilling, x.Version);
 }

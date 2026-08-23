@@ -19,6 +19,7 @@ namespace ESoft.CRM.Infrastructure.Persistence.Configurations
             builder.Property(c => c.Email).IsRequired().HasMaxLength(100);
             builder.Property(c => c.Version).IsConcurrencyToken();
             builder.Property(c => c.UpdatedAtUtc).IsRequired();
+            builder.Property(c => c.Locale).HasMaxLength(16).IsRequired();
 
             // Add any additional configurations as needed
         }

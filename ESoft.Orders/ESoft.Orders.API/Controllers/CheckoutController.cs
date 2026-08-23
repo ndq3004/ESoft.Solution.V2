@@ -3,6 +3,7 @@ using ESoft.Authorization.Abstractions;
 using ESoft.Orders.API.Contracts.V1;
 using ESoft.Orders.Application;
 using ESoft.Orders.Domain;
+using ESoft.Orders.API.Checkout;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,13 +17,15 @@ public sealed class CheckoutController(
     CheckoutService checkoutService,
     IMediator mediator,
     ICurrentPrincipal currentPrincipal,
-    IAuthorizationService authorization) : ControllerBase
+    IAuthorizationService authorization,
+    ICustomerAddressResolver addresses) : ControllerBase
 {
     [HttpPost("preview")]
     public async Task<ActionResult<CheckoutPreviewResponse>> Preview(CheckoutRequest request, CancellationToken cancellationToken)
     {
         if (!await CanCreateAsync()) return Forbid();
-        return Ok(ToResponse(await checkoutService.PreviewAsync(currentPrincipal.CustomerId!.Value, ToDetails(request), cancellationToken)));
+        var details = await DetailsAsync(request, cancellationToken); if (details is null) return BadRequest(new ProblemDetails { Title = "A valid saved or entered address is required." });
+        return Ok(ToResponse(await checkoutService.PreviewAsync(currentPrincipal.CustomerId!.Value, details, cancellationToken)));
     }
 
     [HttpPost("submit")]
@@ -32,15 +35,16 @@ public sealed class CheckoutController(
         if (!Request.Headers.TryGetValue("Idempotency-Key", out var values) || string.IsNullOrWhiteSpace(values.ToString()))
             return BadRequest(new ProblemDetails { Title = "Idempotency-Key is required.", Status = StatusCodes.Status400BadRequest });
 
-        var preview = await checkoutService.PreviewAsync(currentPrincipal.CustomerId!.Value, ToDetails(request), cancellationToken);
+        var details = await DetailsAsync(request, cancellationToken); if (details is null) return BadRequest(new ProblemDetails { Title = "A valid saved or entered address is required." });
+        var preview = await checkoutService.PreviewAsync(currentPrincipal.CustomerId!.Value, details, cancellationToken);
         var result = await mediator.Send(new CreateOrderCommand(
             currentPrincipal.CustomerId!.Value,
-            request.ShippingAddress,
+            details.ShippingAddress,
             preview.Lines.Select(line => new RequestedOrderLine(line.ProductId, line.VariantId, line.Quantity)).ToArray(),
             values.ToString().Trim(),
             currentPrincipal.InternalPrincipalId,
             EsoftRoles.Customer,
-            new OrderCheckoutSnapshot(request.ContactEmail, request.ContactName, request.BillingAddress,
+            new OrderCheckoutSnapshot(request.ContactEmail, request.ContactName, details.BillingAddress,
                 request.ShippingMethod, request.PaymentMethod, preview.ShippingTotal, preview.CalculatedAtUtc)), cancellationToken);
         return Accepted(new CreateOrderResponse(result.OrderId, result.TotalAmount, "Submitted"));
     }
@@ -48,8 +52,12 @@ public sealed class CheckoutController(
     private async Task<bool> CanCreateAsync() => currentPrincipal.CustomerId is { } customerId &&
         (await authorization.AuthorizeAsync(User, AuthorizationResources.Customer(customerId), EsoftPolicies.OrdersCreate)).Succeeded;
 
-    private static CheckoutDetails ToDetails(CheckoutRequest request) => new(request.ContactEmail, request.ContactName,
-        request.ShippingAddress, request.BillingAddress, request.ShippingMethod, request.PaymentMethod);
+    private async Task<CheckoutDetails?> DetailsAsync(CheckoutRequest request, CancellationToken ct)
+    {
+        var shipping = request.SavedShippingAddressId is { } shipId ? await addresses.ResolveAsync(shipId, true, ct) : request.ShippingAddress;
+        var billing = request.SavedBillingAddressId is { } billId ? await addresses.ResolveAsync(billId, false, ct) : request.BillingAddress ?? shipping;
+        return string.IsNullOrWhiteSpace(shipping) || string.IsNullOrWhiteSpace(billing) ? null : new CheckoutDetails(request.ContactEmail, request.ContactName, shipping, billing, request.ShippingMethod, request.PaymentMethod);
+    }
     private static CheckoutPreviewResponse ToResponse(CheckoutPreview preview) => new(preview.Lines.Select(line =>
         new CheckoutPreviewLineResponse(line.ProductId, line.VariantId, line.Sku, line.DisplayName, line.Quantity,
             line.UnitPrice, line.LineTotal, line.Currency, line.PriceVersion)).ToArray(), preview.Subtotal,

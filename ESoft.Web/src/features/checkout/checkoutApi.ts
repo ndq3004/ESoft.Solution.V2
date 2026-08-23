@@ -17,14 +17,16 @@ export async function getOrderWorkflow(orderId: string): Promise<OrderWorkflow> 
   })).data;
 }
 
-type CheckoutDetails = { email: string; fullName: string; address: string; city: string; postalCode: string };
+type CheckoutDetails = { email: string; fullName: string; address: string; city: string; postalCode: string; savedShippingAddressId?: string };
 const accessToken = () => localStorage.getItem("esoft-access-token");
 const idempotencyStorageKey = "esoft-checkout-idempotency-key";
 const productionRequest = (details: CheckoutDetails) => ({
   contactEmail: details.email,
   contactName: details.fullName,
-  shippingAddress: `${details.address}, ${details.city} ${details.postalCode}`,
-  billingAddress: `${details.address}, ${details.city} ${details.postalCode}`,
+  shippingAddress: details.savedShippingAddressId ? undefined : `${details.address}, ${details.city} ${details.postalCode}`,
+  billingAddress: details.savedShippingAddressId ? undefined : `${details.address}, ${details.city} ${details.postalCode}`,
+  savedShippingAddressId: details.savedShippingAddressId || undefined,
+  savedBillingAddressId: details.savedShippingAddressId || undefined,
   shippingMethod: "Standard",
   paymentMethod: "DemoCard",
 });
@@ -33,6 +35,12 @@ export type CheckoutPreview = {
   lines: Array<{ productId: string; variantId: string; displayName: string; quantity: number; unitPrice: number; lineTotal: number; currency: string }>;
   subtotal: number; discountTotal: number; taxTotal: number; shippingTotal: number; total: number; currency: string; calculatedAtUtc: string;
 };
+export type SavedAddress = { id: string; label: string; recipient: string; line1: string; city: string; postalCode: string; countryCode: string; canShip: boolean; isDefaultShipping: boolean };
+export async function getSavedAddresses(): Promise<SavedAddress[]> {
+  const token = accessToken(); if (!token) return [];
+  const crmUrl = import.meta.env.VITE_CRM_API_BASE_URL ?? "http://localhost:5055/api/v1";
+  return (await axios.get<SavedAddress[]>(`${crmUrl}/customers/me/addresses`, { headers: { Authorization: `Bearer ${token}` } })).data;
+}
 
 export async function previewCheckout(details: CheckoutDetails): Promise<CheckoutPreview> {
   const token = accessToken();

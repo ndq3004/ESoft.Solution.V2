@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ESoft.Orders.API.Contracts.V1;
 
+public sealed record CustomerOrderSummaryResponse(Guid OrderId, string Status, decimal TotalAmount, string Currency, DateTimeOffset SubmittedAtUtc);
+public sealed record CustomerOrderHistoryResponse(IReadOnlyCollection<CustomerOrderSummaryResponse> Items, int Page, int PageSize, int TotalCount);
+
 public sealed record CreateOrderRequest(
     Guid CustomerId,
     [property: Required, StringLength(500)] string ShipToAddress,

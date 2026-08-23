@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Authorization;
 using Esoft.Core.Security;
 using ESoft.Authorization.Abstractions;
 using Esoft.Core.Api;
+using ESoft.Orders.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace ESoft.Orders.API.Controllers;
 
@@ -16,8 +18,22 @@ public sealed class OrdersController(
     IMediator mediator,
     ICurrentPrincipal currentPrincipal,
     IAuthorizationService authorization,
-    IAuditEventWriter audit) : ControllerBase
+    IAuditEventWriter audit,
+    OrdersDbContext db) : ControllerBase
 {
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<ActionResult<CustomerOrderHistoryResponse>> GetMyOrders([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        if (currentPrincipal.CustomerId is not { } customerId) return Forbid();
+        page = Math.Max(page, 1); pageSize = Math.Clamp(pageSize, 1, 100);
+        var query = db.Orders.AsNoTracking().Where(x => x.CustomerId == customerId).OrderByDescending(x => x.SubmittedAtUtc);
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query.Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(x => new CustomerOrderSummaryResponse(x.Id, x.Status.ToString(), x.TotalAmount, x.Currency, x.SubmittedAtUtc)).ToListAsync(cancellationToken);
+        return Ok(new CustomerOrderHistoryResponse(items, page, pageSize, total));
+    }
+
     [Authorize]
     [HttpPost]
     public async Task<ActionResult<CreateOrderResponse>> CreateOrder(

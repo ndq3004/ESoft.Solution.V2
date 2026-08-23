@@ -1,6 +1,32 @@
 # Feature 5 — Customer account and address book: implementation plan
 
-**Status:** Planned.
+**Status:** In progress — core implementation is complete; release hardening remains.
+
+## Current implementation status (2026-08-23)
+
+Implemented:
+
+- CRM address API now supports update, delete and default selection, with customer ownership checks.
+- Profile, preferences and address mutations use ETags/`If-Match` and return `409 Conflict` for stale writes.
+- Checkout accepts saved shipping/billing address IDs, resolves them through CRM at submission time and stores the resolved immutable snapshot in Orders.
+- Orders exposes customer-owned paged history at `GET /api/v1/orders/me`.
+- CRM supports allow-listed saved preferences (`locale`, marketing email consent); the account UI displays preferences, order history and saved addresses.
+- Checkout UI can select a saved shipping address.
+- Core logging redacts email addresses and authorization/bearer-token values; a Feature 5 unit test covers redaction.
+- CRM migration `20260823120000_Feature5PreferencesAndAddressConcurrency` adds preferences and address concurrency storage.
+
+Verification completed:
+
+- `dotnet build ESoft.CRM/ESoft.CRM.API/ESoft.CRM.API.csproj --no-restore` passed.
+- `dotnet build ESoft.Orders/ESoft.Orders.API/ESoft.Orders.API.csproj --no-restore` passed.
+- `dotnet test tests/ESoft.Feature5.Tests/ESoft.Feature5.Tests.csproj --no-restore` passed: 5/5.
+- `npm run build` in `ESoft.Web` passed.
+
+Remaining before Feature 5 is release-ready:
+
+- Add CRM/Orders HTTP security integration tests for authorization, ownership, ETag conflicts, checkout saved-address resolution and PII-safe logs.
+- Complete account UI for profile editing and address edit/delete/set-default, including stale-write conflict states.
+- Execute and document clean/upgrade CRM migration verification against a real database.
 
 ## Scope and boundaries
 

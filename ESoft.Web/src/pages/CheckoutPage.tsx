@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { checkoutSchema, type CheckoutForm } from "@/features/checkout/schema";
@@ -8,7 +8,7 @@ import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import { selectCartItems, selectCartTotal } from "@/features/cart/selectors";
 import { clearCart } from "@/features/cart/cartSlice";
 import { clearAuthenticatedCart } from "@/features/cart/cartApi";
-import { previewCheckout, submitCheckout, type CheckoutPreview, type DemoOrder } from "@/features/checkout/checkoutApi";
+import { getSavedAddresses, previewCheckout, submitCheckout, type CheckoutPreview, type DemoOrder, type SavedAddress } from "@/features/checkout/checkoutApi";
 
 const fields: {
   name: keyof CheckoutForm;
@@ -38,11 +38,13 @@ export function CheckoutPage() {
   const [order, setOrder] = useState<DemoOrder | null>(null);
   const [preview, setPreview] = useState<CheckoutPreview | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutForm>({ resolver: zodResolver(checkoutSchema) });
+  useEffect(() => { getSavedAddresses().then(setSavedAddresses).catch(() => setSavedAddresses([])); }, []);
   const onSubmit = async (data: CheckoutForm) => {
     setSubmitError(null);
     try {
@@ -130,6 +132,15 @@ export function CheckoutPage() {
                 </span>
               </label>
             ))}
+            {savedAddresses.filter((x) => x.canShip).length > 0 && (
+              <label className="sm:col-span-2">
+                <span className="text-sm font-bold">Saved shipping address</span>
+                <select {...register("savedShippingAddressId")} className="focus-ring mt-2 w-full rounded-xl border border-slate-200 px-4 py-3">
+                  <option value="">Enter a one-time address</option>
+                  {savedAddresses.filter((x) => x.canShip).map((address) => <option key={address.id} value={address.id}>{address.label}{address.isDefaultShipping ? " (default)" : ""} — {address.line1}, {address.city}</option>)}
+                </select>
+              </label>
+            )}
             {submitError && <p className="sm:col-span-2 text-sm text-red-600">{submitError}</p>}
             <button disabled={isSubmitting} className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3.5 font-bold text-white hover:bg-brand-600 disabled:cursor-wait disabled:opacity-70 sm:col-span-2">
               <LockKeyhole size={17} />

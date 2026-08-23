@@ -65,6 +65,11 @@ builder.Services.AddHttpClient<IProductQuoteProvider, HttpProductQuoteProvider>(
 {
     client.BaseAddress = builder.Configuration.GetESoftServiceUri("Products");
 });
+builder.Services.AddHttpClient<ICustomerAddressResolver, CustomerAddressResolver>(client =>
+{
+    client.BaseAddress = builder.Configuration.GetESoftServiceUri("CRM");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 
 builder.Services.AddMassTransit(config =>
 {
