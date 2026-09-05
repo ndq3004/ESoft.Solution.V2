@@ -65,6 +65,19 @@ public sealed record PublicVariantAvailability(
     string Availability,
     DateTimeOffset OccurredAtUtc);
 
+public sealed record PublicVariantSnapshot(
+    Guid ProductId,
+    Guid VariantId,
+    string ProductName,
+    string Sku,
+    decimal? UnitPrice,
+    string? Currency,
+    Guid? PriceVersion,
+    string Availability,
+    DateTimeOffset? AvailabilityAsOfUtc,
+    bool IsSellable,
+    DateTimeOffset CalculatedAtUtc);
+
 public interface IPublicProductQueryRepository
 {
     Task<PagedResult<Product>> ListPublishedAsync(
@@ -74,6 +87,9 @@ public interface IPublicProductQueryRepository
         Guid? brandId,
         CancellationToken cancellationToken);
     Task<Product?> FindPublishedAsync(Guid id, CancellationToken cancellationToken);
+    Task<IReadOnlyCollection<Product>> FindPublishedByVariantIdsAsync(
+        IReadOnlyCollection<Guid> variantIds,
+        CancellationToken cancellationToken);
     Task<IReadOnlyDictionary<Guid, PublicVariantAvailability>> GetAvailabilityAsync(
         IReadOnlyCollection<Guid> variantIds,
         CancellationToken cancellationToken);
@@ -156,6 +172,40 @@ public sealed class PublicProductQueryService(
         {
             return null;
         }
+    }
+
+    public async Task<IReadOnlyCollection<PublicVariantSnapshot>> GetVariantSnapshotsAsync(
+        IReadOnlyCollection<Guid> variantIds,
+        DateTimeOffset atUtc,
+        CancellationToken cancellationToken)
+    {
+        var requested = variantIds.Where(id => id != Guid.Empty).Distinct().ToArray();
+        if (requested.Length == 0) return [];
+        if (requested.Length > 200) throw new ArgumentOutOfRangeException(nameof(variantIds), "At most 200 variants can be requested.");
+
+        var products = await repository.FindPublishedByVariantIdsAsync(requested, cancellationToken);
+        var availability = await repository.GetAvailabilityAsync(requested, cancellationToken);
+        var results = new List<PublicVariantSnapshot>(requested.Length);
+        foreach (var product in products)
+        {
+            foreach (var variant in product.Variants.Where(x => x.IsActive && requested.Contains(x.Id)))
+            {
+                var current = ToVariant(product, variant, availability, atUtc);
+                results.Add(new PublicVariantSnapshot(
+                    product.Id,
+                    current.Id,
+                    product.Name,
+                    current.Sku,
+                    current.UnitPrice,
+                    current.Currency,
+                    current.PriceVersion,
+                    current.Availability,
+                    current.AvailabilityAsOfUtc,
+                    current.IsSellable,
+                    atUtc));
+            }
+        }
+        return results;
     }
 
     private PublicProductSummary ToSummary(

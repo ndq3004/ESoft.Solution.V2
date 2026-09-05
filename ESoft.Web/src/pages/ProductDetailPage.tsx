@@ -1,7 +1,10 @@
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Check, ShoppingBag, Star } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Check, Heart, ShoppingBag, Star } from "lucide-react";
 import { productQueries } from "@/features/catalog/api/queries";
+import { getProductQuote } from "@/features/catalog/api/products";
+import { saveProduct } from "@/features/wishlist/wishlistApi";
 import { useAppDispatch } from "@/app/store/hooks";
 import { replaceCart } from "@/features/cart/cartSlice";
 import { setCartItem } from "@/features/cart/cartApi";
@@ -9,6 +12,8 @@ import { setCartItem } from "@/features/cart/cartApi";
 export function ProductDetailPage() {
   const { productId } = useParams({ from: "/products/$productId" });
   const dispatch = useAppDispatch();
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const { data: product, isPending } = useQuery(
     productQueries.detail(productId),
   );
@@ -68,13 +73,16 @@ export function ProductDetailPage() {
           <div className="mt-7 text-3xl font-black">
             ${product.price.toFixed(2)}
           </div>
+          <div className="mt-7 flex flex-wrap gap-3">
           <button
             onClick={async () => dispatch(replaceCart(await setCartItem(product.id, 1)))}
-            className="focus-ring mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-ink px-7 py-4 font-bold text-white hover:bg-brand-600"
+            className="focus-ring inline-flex items-center justify-center gap-2 rounded-full bg-ink px-7 py-4 font-bold text-white hover:bg-brand-600"
           >
             <ShoppingBag size={19} />
             Add to cart
           </button>
+          <button disabled={saving || saved} onClick={async () => { setSaving(true); try { const quote = await getProductQuote(product.id); await saveProduct(product.id, quote.variantId); setSaved(true); } finally { setSaving(false); } }} className="focus-ring inline-flex items-center gap-2 rounded-full border px-6 py-4 font-bold disabled:opacity-50"><Heart size={19} className={saved ? "fill-brand-500 text-brand-500" : ""} />{saved ? "Saved" : saving ? "Saving…" : "Save"}</button>
+          </div>
           <ul className="mt-7 space-y-3 text-sm text-slate-600">
             {[
               "Free delivery over $75",

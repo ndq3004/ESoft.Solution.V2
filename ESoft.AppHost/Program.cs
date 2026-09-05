@@ -1,4 +1,5 @@
 using Aspire.Hosting;
+using Microsoft.Extensions.Configuration;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -6,9 +7,11 @@ var builder = DistributedApplication.CreateBuilder(args);
 builder.Configuration["AppHost:Profile"] ??= "Full";
 builder.Configuration["Parameters:rabbitmq-user"] ??= "guest";
 builder.Configuration["Parameters:rabbitmq-password"] ??= "guest";
+builder.Configuration["ConnectionStrings:LocalSqlServer"] ??= "Server=QUANPRO\\SQLEXPRESS;User Id=sa;Password=Q@30041998;TrustServerCertificate=True";
 #endif
 
 var profile = builder.Configuration["AppHost:Profile"] ?? "Core";
+var databaseMode = GetDatabaseMode(builder.Configuration);
 var runFullSystem = profile.Equals("Full", StringComparison.OrdinalIgnoreCase);
 var runOrderStressSystem = profile.Equals("OrderStress", StringComparison.OrdinalIgnoreCase);
 
@@ -32,9 +35,10 @@ var gateway = builder.AddProject<Projects.ESoft_Gateway>("gateway")
         "ReverseProxy__Clusters__products__Destinations__primary__Address",
         products.GetEndpoint("http"));
 
+IResourceBuilder<ProjectResource>? cart = null;
 if (!runOrderStressSystem)
 {
-    var cart = builder.AddProject<Projects.ESoft_Cart_API>("cart")
+    cart = builder.AddProject<Projects.ESoft_Cart_API>("cart-api")
         .WithSharedSecurityConfiguration(builder.Configuration, "Cart")
         .WithExternalHttpEndpoints()
         .WithReference(products)
@@ -49,23 +53,21 @@ if (!runOrderStressSystem)
 
 if (runFullSystem || runOrderStressSystem)
 {
-    AddOrderSystem(builder, products, gateway, includeFullSystem: runFullSystem);
+    AddOrderSystem(builder, products, gateway, cart, databaseMode, includeFullSystem: runFullSystem);
 }
 else
 {
-    AddCoreDependencies(builder, products);
+    AddCoreDependencies(builder, products, databaseMode);
 }
 
 builder.Build().Run();
 
 static void AddCoreDependencies(
     IDistributedApplicationBuilder builder,
-    IResourceBuilder<ProjectResource> products)
+    IResourceBuilder<ProjectResource> products,
+    DatabaseMode databaseMode)
 {
-    var sql = builder.AddSqlServer("sqlserver")
-        .WithDataVolume()
-        .WithLifetime(ContainerLifetime.Persistent);
-    var productsDatabase = sql.AddDatabase("Products");
+    var databases = AddDatabases(builder, databaseMode, usePersistentManagedSql: true, "Products");
     var rabbitmqUser = builder.AddParameter("rabbitmq-user", secret: true);
     var rabbitmqPassword = builder.AddParameter("rabbitmq-password", secret: true);
     var rabbitmq = builder.AddRabbitMQ(
@@ -76,20 +78,21 @@ static void AddCoreDependencies(
     Console.WriteLine(
     $"RabbitMQ Host: {builder.Configuration["RabbitMq:Host"]}");
     products
-        .WithReference(productsDatabase)
         .WithReference(rabbitmq)
         .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
         .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
         .WithEnvironment("RabbitMq__Username", rabbitmqUser)
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
-        .WaitFor(productsDatabase)
         .WaitFor(rabbitmq);
+    databases["Products"](products);
 }
 
 static void AddOrderSystem(
     IDistributedApplicationBuilder builder,
     IResourceBuilder<ProjectResource> products,
     IResourceBuilder<ProjectResource> gateway,
+    IResourceBuilder<ProjectResource>? cart,
+    DatabaseMode databaseMode,
     bool includeFullSystem)
 {
     var monitoringDirectory = Path.Combine(AppContext.BaseDirectory, "monitoring");
@@ -106,14 +109,16 @@ static void AddOrderSystem(
         .WithEnvironment("GF_AUTH_ANONYMOUS_ORG_ROLE", "Admin")
         .WithHttpEndpoint(targetPort: 3000, name: "http");
 
-    var sql = builder.AddSqlServer("sqlserver")
-        .WithDataVolume();
-    var productsDatabase = sql.AddDatabase("Products");
-    var ordersDatabase = sql.AddDatabase("Orders");
-    var promotionsDatabase = sql.AddDatabase("Promotions");
-    var paymentsDatabase = sql.AddDatabase("Payments");
-    var inventoryDatabase = sql.AddDatabase("Inventory");
-    var shippingDatabase = sql.AddDatabase("Shipping");
+    var databases = AddDatabases(
+        builder,
+        databaseMode,
+        usePersistentManagedSql: false,
+        "Products",
+        "Orders",
+        "Promotions",
+        "Payments",
+        "Inventory",
+        "Shipping");
 
     var rabbitmqUser = builder.AddParameter("rabbitmq-user", secret: true);
     var rabbitmqPassword = builder.AddParameter("rabbitmq-password", secret: true);
@@ -123,15 +128,13 @@ static void AddOrderSystem(
             rabbitmqPassword)
         .WithManagementPlugin()
         .WithBindMount(Path.Combine(monitoringDirectory, "rabbitmq-enabled-plugins"), "/etc/rabbitmq/enabled_plugins", isReadOnly: true);
-    var promotions = builder.AddProject<Projects.ESoft_Promotions_API>("promotions")
+    var promotions = builder.AddProject<Projects.ESoft_Promotions_API>("promotions-api")
         .WithSharedSecurityConfiguration(builder.Configuration, "Promotions")
-        .WithExternalHttpEndpoints()
-        .WithReference(promotionsDatabase)
-        .WaitFor(promotionsDatabase);
-    var orders = builder.AddProject<Projects.ESoft_Orders_API>("orders")
+        .WithExternalHttpEndpoints();
+    databases["Promotions"](promotions);
+    var orders = builder.AddProject<Projects.ESoft_Orders_API>("orders-api")
         .WithSharedSecurityConfiguration(builder.Configuration, "Orders")
         .WithExternalHttpEndpoints()
-        .WithReference(ordersDatabase)
         .WithReference(rabbitmq)
         .WithReference(products)
         .WithReference(promotions)
@@ -141,50 +144,46 @@ static void AddOrderSystem(
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
         .WithEnvironment("Services__Products", products.GetEndpoint("http"))
         .WithEnvironment("Services__Promotions", promotions.GetEndpoint("http"))
-        .WaitFor(ordersDatabase)
         .WaitFor(rabbitmq);
+    databases["Orders"](orders);
 
     ConfigureOrderStressTelemetry(gateway, "esoft-gateway", collector);
     ConfigureOrderStressTelemetry(products, "esoft-products", collector);
     ConfigureOrderStressTelemetry(orders, "esoft-orders", collector);
 
     products
-        .WithReference(productsDatabase)
         .WithReference(rabbitmq)
         .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
         .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
         .WithEnvironment("RabbitMq__Username", rabbitmqUser)
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
-        .WaitFor(productsDatabase)
         .WaitFor(rabbitmq);
+    databases["Products"](products);
 
-    var payments = builder.AddProject<Projects.ESoft_Payments_Service>("payments")
-        .WithReference(paymentsDatabase)
+    var payments = builder.AddProject<Projects.ESoft_Payments_Service>("payments-api")
         .WithReference(rabbitmq)
         .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
         .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
         .WithEnvironment("RabbitMq__Username", rabbitmqUser)
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
-        .WaitFor(paymentsDatabase)
         .WaitFor(rabbitmq);
-    var inventory = builder.AddProject<Projects.ESoft_Inventory_Worker>("inventory")
-        .WithReference(inventoryDatabase)
+    databases["Payments"](payments);
+    var inventory = builder.AddProject<Projects.ESoft_Inventory_Worker>("inventory-api")
         .WithReference(rabbitmq)
         .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
         .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
         .WithEnvironment("RabbitMq__Username", rabbitmqUser)
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
-        .WaitFor(inventoryDatabase)
         .WaitFor(rabbitmq);
-    var shipping = builder.AddProject<Projects.ESoft_Shippings_Worker>("shipping")
-        .WithReference(shippingDatabase)
+    databases["Inventory"](inventory);
+    var shipping = builder.AddProject<Projects.ESoft_Shippings_Worker>("shipping-api")
         .WithReference(rabbitmq)
         .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
         .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
         .WithEnvironment("RabbitMq__Username", rabbitmqUser)
         .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
-        .WaitFor(shippingDatabase)
         .WaitFor(rabbitmq);
+    databases["Shipping"](shipping);
     ConfigureOrderStressTelemetry(payments, "esoft-payments", collector);
     ConfigureOrderStressTelemetry(inventory, "esoft-inventory", collector);
     ConfigureOrderStressTelemetry(shipping, "esoft-shipping", collector);
@@ -199,6 +198,9 @@ static void AddOrderSystem(
         return;
     }
 
+    if (cart is null)
+        throw new InvalidOperationException("The Full AppHost profile requires Cart.");
+
     builder.AddRedis("redis")
         .WithDataVolume();
 
@@ -207,6 +209,15 @@ static void AddOrderSystem(
         .WithExternalHttpEndpoints();
     var crm = builder.AddProject<Projects.ESoft_CRM_API>("crm")
         .WithSharedSecurityConfiguration(builder.Configuration, "CRM")
+        .WithReference(products)
+        .WithReference(cart)
+        .WithReference(rabbitmq)
+        .WithEnvironment("RabbitMq__Host", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Host))
+        .WithEnvironment("RabbitMq__Port", rabbitmq.GetEndpoint("tcp").Property(EndpointProperty.Port))
+        .WithEnvironment("RabbitMq__Username", rabbitmqUser)
+        .WithEnvironment("RabbitMq__Password", rabbitmqPassword)
+        .WithEnvironment("Services__Products", products.GetEndpoint("http"))
+        .WithEnvironment("Services__Cart", cart.GetEndpoint("http"))
         .WithExternalHttpEndpoints();
     var search = builder.AddProject<Projects.ESoft_Search_API>("search")
         .WithSharedSecurityConfiguration(builder.Configuration, "Search")
@@ -220,12 +231,11 @@ static void AddOrderSystem(
     var notifications = builder.AddProject<Projects.ESoft_Notifications_API>("notifications")
         .WithSharedSecurityConfiguration(builder.Configuration, "Notifications")
         .WithExternalHttpEndpoints();
+    crm.WithReference(notifications)
+        .WithEnvironment("Services__Notifications", notifications.GetEndpoint("http"));
     var signalr = builder.AddProject<Projects.ESoft_SignalR_API>("signalr")
         .WithSharedSecurityConfiguration(builder.Configuration, "SignalR")
         .WithExternalHttpEndpoints();
-
-    builder.AddProject<Projects.ESoft_Payments_Worker>("legacy-payments-worker")
-        .WithReference(rabbitmq);
 
     gateway
         .WithReference(identity)
@@ -240,6 +250,60 @@ static void AddOrderSystem(
         .WithEnvironment("ReverseProxy__Clusters__signalr__Destinations__primary__Address", signalr.GetEndpoint("http"));
 }
 
+static IReadOnlyDictionary<string, Action<IResourceBuilder<ProjectResource>>> AddDatabases(
+    IDistributedApplicationBuilder builder,
+    DatabaseMode databaseMode,
+    bool usePersistentManagedSql,
+    params string[] databaseNames)
+{
+    var references = new Dictionary<string, Action<IResourceBuilder<ProjectResource>>>(
+        StringComparer.OrdinalIgnoreCase);
+
+    if (databaseMode == DatabaseMode.Managed)
+    {
+        var sql = builder.AddSqlServer("sqlserver")
+            .WithDataVolume();
+        if (usePersistentManagedSql)
+        {
+            sql.WithLifetime(ContainerLifetime.Persistent);
+        }
+
+        foreach (var databaseName in databaseNames)
+        {
+            var database = sql.AddDatabase(databaseName);
+            references.Add(databaseName, project =>
+                project.WithReference(database).WaitFor(database));
+        }
+
+        return references;
+    }
+
+    var localSqlServer = builder.AddConnectionString("LocalSqlServer");
+    foreach (var databaseName in databaseNames)
+    {
+        var physicalDatabaseName = $"ESoft_{databaseName}";
+        var database = builder.AddConnectionString(
+            databaseName,
+            ReferenceExpression.Create(
+                $"{localSqlServer};Initial Catalog={physicalDatabaseName}"));
+        references.Add(databaseName, project => project.WithReference(database));
+    }
+
+    return references;
+}
+
+static DatabaseMode GetDatabaseMode(IConfiguration configuration)
+{
+    var configuredMode = configuration["AppHost:DatabaseMode"] ?? "Managed";
+    if (Enum.TryParse<DatabaseMode>(configuredMode, ignoreCase: true, out var mode))
+    {
+        return mode;
+    }
+
+    throw new InvalidOperationException(
+        $"Unsupported AppHost database mode '{configuredMode}'. Supported modes: Managed, Local.");
+}
+
 static void ConfigureOrderStressTelemetry<T>(
     IResourceBuilder<T> service,
     string serviceName,
@@ -250,4 +314,10 @@ static void ConfigureOrderStressTelemetry<T>(
         .WithEnvironment("OTEL_SERVICE_NAME", serviceName)
         .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", collector.GetEndpoint("otlp-http"))
         .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf");
+}
+
+enum DatabaseMode
+{
+    Managed,
+    Local
 }

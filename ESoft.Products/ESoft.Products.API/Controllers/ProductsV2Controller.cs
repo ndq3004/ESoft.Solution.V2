@@ -66,6 +66,33 @@ public sealed class ProductsV2Controller(PublicProductQueryService service, Time
                 quote.CalculatedAtUtc));
     }
 
+    [HttpPost("variant-snapshots")]
+    public async Task<ActionResult<VariantSnapshotBatchResponse>> VariantSnapshots(
+        VariantSnapshotBatchRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.VariantIds is null)
+            return BadRequest(new ProblemDetails { Title = "Variant ids are required.", Status = StatusCodes.Status400BadRequest });
+        if (request.VariantIds.Count > 200)
+            return BadRequest(new ProblemDetails { Title = "At most 200 variants can be requested.", Status = StatusCodes.Status400BadRequest });
+        var snapshots = await service.GetVariantSnapshotsAsync(
+            request.VariantIds,
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+        return Ok(new VariantSnapshotBatchResponse(snapshots.Select(x => new ProductVariantSnapshotResponse(
+            x.ProductId,
+            x.VariantId,
+            x.ProductName,
+            x.Sku,
+            x.UnitPrice,
+            x.Currency,
+            x.PriceVersion,
+            x.Availability,
+            x.AvailabilityAsOfUtc,
+            x.IsSellable,
+            x.CalculatedAtUtc)).ToArray()));
+    }
+
     private static ProductSummaryResponse ToResponse(PublicProductSummary product) =>
         new(
             product.Id,

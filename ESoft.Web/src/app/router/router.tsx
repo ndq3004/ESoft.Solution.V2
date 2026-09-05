@@ -13,6 +13,7 @@ import { AboutPage } from "@/pages/AboutPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { OrderStatusPage } from "@/pages/OrderStatusPage";
 import { AccountPage } from "@/pages/AccountPage";
+import { WishlistPage } from "@/pages/WishlistPage";
 
 const rootRoute = createRootRoute({
   component: AppLayout,
@@ -63,6 +64,7 @@ const orderStatusRoute = createRoute({
   component: OrderStatusPage,
 });
 const accountRoute = createRoute({ getParentRoute: () => rootRoute, path: "/account", component: AccountPage });
+const wishlistRoute = createRoute({ getParentRoute: () => rootRoute, path: "/wishlist", component: WishlistPage });
 const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/about",
@@ -76,6 +78,8 @@ const routeTree = rootRoute.addChildren([
   checkoutRoute,
   orderStatusRoute,
   accountRoute,
+  wishlistRoute,
+
   aboutRoute,
 ]);
 export const router = createRouter({

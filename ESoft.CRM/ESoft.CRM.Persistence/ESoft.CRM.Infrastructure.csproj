@@ -18,7 +18,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\ESoft.CRM.Application\ESoft.CRM.Application.csproj" />
+    <ProjectReference Include="..\..\ESoft.Contracts\ESoft.Contracts.csproj" />
     <ProjectReference Include="..\ESoft.CRM.Domain\ESoft.CRM.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Migrations\" />
   </ItemGroup>
 
 </Project>

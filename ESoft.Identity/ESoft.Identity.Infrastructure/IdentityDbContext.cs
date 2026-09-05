@@ -1,6 +1,5 @@
 using ESoft.Identity.Domain;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Design;
 
 namespace ESoft.Identity.Infrastructure;
 
@@ -41,15 +40,4 @@ public sealed class EfExternalIdentityRepository(IdentityDbContext dbContext)
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         dbContext.SaveChangesAsync(cancellationToken);
-}
-
-public sealed class IdentityDbContextFactory : IDesignTimeDbContextFactory<IdentityDbContext>
-{
-    public IdentityDbContext CreateDbContext(string[] args)
-    {
-        var connection = Environment.GetEnvironmentVariable("ConnectionStrings__Identity")
-            ?? throw new InvalidOperationException("Set ConnectionStrings__Identity before using EF tools.");
-        return new IdentityDbContext(
-            new DbContextOptionsBuilder<IdentityDbContext>().UseSqlServer(connection).Options);
-    }
 }

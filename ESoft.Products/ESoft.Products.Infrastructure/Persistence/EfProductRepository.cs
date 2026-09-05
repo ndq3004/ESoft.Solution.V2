@@ -67,6 +67,21 @@ public sealed class EfProductRepository(ProductsDbContext dbContext)
             product => product.Id == id && product.Lifecycle == ProductLifecycle.Published,
             cancellationToken);
 
+    public async Task<IReadOnlyCollection<Product>> FindPublishedByVariantIdsAsync(
+        IReadOnlyCollection<Guid> variantIds,
+        CancellationToken cancellationToken)
+    {
+        if (variantIds.Count == 0) return [];
+        var productIds = await dbContext.Variants.AsNoTracking()
+            .Where(variant => variantIds.Contains(variant.Id))
+            .Select(variant => EF.Property<Guid>(variant, "ProductId"))
+            .Distinct()
+            .ToArrayAsync(cancellationToken);
+        return await ProductGraph(forUpdate: false)
+            .Where(product => product.Lifecycle == ProductLifecycle.Published && productIds.Contains(product.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, PublicVariantAvailability>> GetAvailabilityAsync(
         IReadOnlyCollection<Guid> variantIds,
         CancellationToken cancellationToken)

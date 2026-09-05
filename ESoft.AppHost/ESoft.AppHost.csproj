@@ -37,6 +37,5 @@
     <ProjectReference Include="..\ESoft.Payments\ESoft.Payments.Service\ESoft.Payments.Service.csproj" />
     <ProjectReference Include="..\ESoft.Inventory\ESoft.Inventory.Worker\ESoft.Inventory.Worker.csproj" />
     <ProjectReference Include="..\ESoft.Shippings\ESoft.Shippings.Worker\ESoft.Shippings.Worker.csproj" />
-    <ProjectReference Include="..\ESoft.Workers\ESoft.Payments.Worker\ESoft.Payments.Worker.csproj" />
   </ItemGroup>
 </Project>

@@ -8,6 +8,7 @@ const nav = [
   { label: "Shop", to: "/products" },
   { label: "New arrivals", to: "/products" },
   { label: "Our story", to: "/about" },
+  { label: "Wishlist", to: "/wishlist" },
 ];
 
 export function AppLayout() {

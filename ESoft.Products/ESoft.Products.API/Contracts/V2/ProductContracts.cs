@@ -69,3 +69,20 @@ public sealed record ProductVariantQuoteResponse(
     string Currency,
     Guid PriceVersion,
     DateTimeOffset CalculatedAtUtc);
+
+public sealed record VariantSnapshotBatchRequest(IReadOnlyCollection<Guid> VariantIds);
+
+public sealed record ProductVariantSnapshotResponse(
+    Guid ProductId,
+    Guid VariantId,
+    string ProductName,
+    string Sku,
+    decimal? UnitPrice,
+    string? Currency,
+    Guid? PriceVersion,
+    string Availability,
+    DateTimeOffset? AvailabilityAsOfUtc,
+    bool IsSellable,
+    DateTimeOffset CalculatedAtUtc);
+
+public sealed record VariantSnapshotBatchResponse(IReadOnlyCollection<ProductVariantSnapshotResponse> Items);

@@ -11,6 +11,8 @@
         public string? Address { get; set; }
         public string Locale { get; private set; } = "en";
         public bool MarketingEmailsEnabled { get; private set; }
+        public bool WishlistPriceDropEmailsEnabled { get; private set; }
+        public bool WishlistBackInStockEmailsEnabled { get; private set; }
         public ICollection<CustomerAddress> Addresses => _addresses;
         public DateTimeOffset UpdatedAtUtc { get; private set; }
         public long Version { get; private set; }
@@ -30,10 +32,10 @@
         }
         public void SetDefaultShipping(Guid addressId) { var address = Find(addressId); if (!address.CanShip) throw new InvalidOperationException("Address is not eligible for shipping."); foreach (var item in _addresses) item.ClearDefaultShipping(); address.SetDefaultShipping(); Touch(); }
         public void SetDefaultBilling(Guid addressId) { var address = Find(addressId); if (!address.CanBill) throw new InvalidOperationException("Address is not eligible for billing."); foreach (var item in _addresses) item.ClearDefaultBilling(); address.SetDefaultBilling(); Touch(); }
-        public void UpdatePreferences(string locale, bool marketingEmailsEnabled)
+        public void UpdatePreferences(string locale, bool marketingEmailsEnabled, bool wishlistPriceDropEmailsEnabled = false, bool wishlistBackInStockEmailsEnabled = false)
         {
             if (string.IsNullOrWhiteSpace(locale) || locale.Trim().Length > 16) throw new ArgumentException("A valid locale is required.", nameof(locale));
-            Locale = locale.Trim(); MarketingEmailsEnabled = marketingEmailsEnabled; Touch();
+            Locale = locale.Trim(); MarketingEmailsEnabled = marketingEmailsEnabled; WishlistPriceDropEmailsEnabled = wishlistPriceDropEmailsEnabled; WishlistBackInStockEmailsEnabled = wishlistBackInStockEmailsEnabled; Touch();
         }
         public void UpdateAddress(Guid addressId, string label, string recipient, string line1, string city, string postalCode, string countryCode, bool canShip, bool canBill)
         {

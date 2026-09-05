@@ -14,6 +14,8 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Azure.Messaging.ServiceBus;
 using ESoft.CRM.Application.Behaviors;
+using ESoft.CRM.Application.Wishlists;
+using ESoft.CRM.API.Wishlists;
 using MediatR;
 using ESoft.ServiceDefaults;
 
@@ -29,28 +31,31 @@ builder.Services.ConfigurePerService();
 //builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
 
 builder.Services.AddDbContext<WriteDbContext>(options =>
+{
     options.UseSqlServer(builder
                             .Configuration
-                            .GetConnectionString("CRM")
-                            ?? builder.Configuration.GetConnectionString("DefaultConnection")
-                            ?? throw new InvalidOperationException("ConnectionStrings:CRM is required.")));
+                            .GetConnectionString("WriteDb")
+                            ?? throw new InvalidOperationException("ConnectionStrings:WriteDb is required."));
+});
                             //.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)); // read-only
 
 //builder.Services.AddDbContext<ReadDbContext>(options =>
 //    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultReadConnection")));
 
-builder.Services.AddMassTransit(config => {
-    // configure host
-    config.UsingRabbitMq((ctx, cfg) => {
-        cfg.ConfigureEndpoints(ctx);
-        cfg.Host("host-name", h =>
-        {
-            h.Username("");
-            h.Password("");
-        });
-
-        // If this is consumer or bg service
-        //cfg.ReceiveEndpoint("new-registered-customer", h => h.ConfigureConsumer<Handler>(ctx);
+builder.Services.AddMassTransit(config =>
+{
+    config.AddConsumer<VariantBasePriceChangedWishlistConsumer>();
+    config.AddConsumer<VariantAvailabilityChangedWishlistConsumer>();
+    var useInMemory = builder.Environment.IsEnvironment("Testing") &&
+        string.Equals(builder.Configuration["Messaging:Transport"], "InMemory", StringComparison.OrdinalIgnoreCase);
+    if (useInMemory) config.UsingInMemory((context, cfg) => cfg.ConfigureEndpoints(context));
+    else config.UsingRabbitMq((context, cfg) =>
+    {
+        var rabbit = builder.Configuration.GetSection("RabbitMq");
+        cfg.Host(rabbit.GetValue("Host", "localhost"), rabbit.GetValue<ushort>("Port", 5672), rabbit.GetValue("VirtualHost", "/"), h =>
+        { h.Username(rabbit.GetValue("Username", "guest")!); h.Password(rabbit.GetValue("Password", "guest")!); });
+        cfg.UseMessageRetry(retry => retry.Incremental(3, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)));
+        cfg.ConfigureEndpoints(context);
     });
 });
 
@@ -58,6 +63,21 @@ builder.Services.AddMassTransit(config => {
 
 // Add independent services
 builder.Services.AddSingleton<ICRMServiceClient, CRMServiceClient>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient<IWishlistCatalogClient, HttpWishlistCatalogClient>((services, client) =>
+{
+    var address = services.GetRequiredService<IConfiguration>()["Services:Products"]
+        ?? throw new InvalidOperationException("Services:Products is required for wishlist catalog enrichment.");
+    client.BaseAddress = new Uri(address);
+    client.Timeout = TimeSpan.FromSeconds(3);
+});
+builder.Services.AddHttpClient<IWishlistCartClient, HttpWishlistCartClient>((services, client) =>
+{
+    var address = services.GetRequiredService<IConfiguration>()["Services:Cart"]
+        ?? throw new InvalidOperationException("Services:Cart is required for wishlist move-to-cart.");
+    client.BaseAddress = new Uri(address);
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddSingleton<ServiceBusClient>(sp =>
 {
     var connectionString = builder.Configuration.GetConnectionString("ServiceBus");
@@ -70,6 +90,15 @@ builder.Services.AddScoped(typeof(IWriteRepository<>), typeof(WriteRepository<>)
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
 builder.Services.AddScoped<IMessageBus, MassTransitMessagingBroker>();
 builder.Services.AddScoped<IDirectMessageBus, ServiceBusPublisher>();
+builder.Services.AddScoped<WishlistAlertService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient<IWishlistNotificationSender, HttpWishlistNotificationSender>((services, client) =>
+{
+    var address = services.GetRequiredService<IConfiguration>()["Services:Notifications"]
+        ?? throw new InvalidOperationException("Services:Notifications is required for wishlist alerts.");
+    client.BaseAddress = new Uri(address); client.Timeout = TimeSpan.FromSeconds(5);
+});
+//builder.Services.AddHostedService<WishlistNotificationDispatcher>();
 
 builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
 

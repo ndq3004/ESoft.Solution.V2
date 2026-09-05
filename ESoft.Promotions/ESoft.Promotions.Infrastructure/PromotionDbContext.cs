@@ -9,7 +9,7 @@ public sealed class PromotionDbContext(DbContextOptions<PromotionDbContext> opti
     public DbSet<PromotionRedemptionRecord> Redemptions => Set<PromotionRedemptionRecord>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PromotionRecord>(b => { b.ToTable("Promotions"); b.HasKey(x => x.Id); b.HasIndex(x => x.Code).IsUnique(); b.Property(x => x.Code).HasMaxLength(50).IsRequired(); b.Property(x => x.Currency).HasMaxLength(3).IsRequired(); b.Property(x => x.ProductIdsJson).HasColumnType("nvarchar(max)").IsRequired(); b.Property(x => x.CategoriesJson).HasColumnType("nvarchar(max)").IsRequired(); b.Property(x => x.CustomerIdsJson).HasColumnType("nvarchar(max)").IsRequired(); b.Property(x => x.Version).IsConcurrencyToken(); });
+        modelBuilder.Entity<PromotionRecord>(b => { b.ToTable("Promotions"); b.HasKey(x => x.Id); b.HasIndex(x => x.Code).IsUnique(); b.Property(x => x.Code).HasMaxLength(50).IsRequired(); b.Property(x => x.Value).HasPrecision(18, 2); b.Property(x => x.MinimumSpend).HasPrecision(18, 2); b.Property(x => x.Currency).HasMaxLength(3).IsRequired(); b.Property(x => x.ProductIdsJson).HasColumnType("nvarchar(max)").IsRequired(); b.Property(x => x.CategoriesJson).HasColumnType("nvarchar(max)").IsRequired(); b.Property(x => x.CustomerIdsJson).HasColumnType("nvarchar(max)").IsRequired(); b.Property(x => x.Version).IsConcurrencyToken(); });
         modelBuilder.Entity<PromotionRedemptionRecord>(b => { b.ToTable("PromotionRedemptions"); b.HasKey(x => x.Id); b.HasIndex(x => new { x.PromotionId, x.CustomerId, x.OrderId }).IsUnique(); b.HasIndex(x => new { x.PromotionId, x.Status }); });
     }
 }

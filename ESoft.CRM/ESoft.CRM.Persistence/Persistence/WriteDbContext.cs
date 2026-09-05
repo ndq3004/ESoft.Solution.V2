@@ -12,6 +12,11 @@ namespace ESoft.CRM.Infrastructure.Persistence
 
         public DbSet<Customer> Customers { get; set; }
         public DbSet<CustomerAddress> CustomerAddresses { get; set; }
+        public DbSet<Wishlist> Wishlists { get; set; }
+        public DbSet<WishlistItem> WishlistItems { get; set; }
+        public DbSet<WishlistMoveReceipt> WishlistMoveReceipts { get; set; }
+        public DbSet<WishlistEventReceipt> WishlistEventReceipts { get; set; }
+        public DbSet<WishlistNotificationOutbox> WishlistNotificationOutbox { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

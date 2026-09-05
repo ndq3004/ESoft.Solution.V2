@@ -32,3 +32,5 @@ export async function getProduct(id: string): Promise<Product | undefined> {
   const { data } = await httpClient.get<ProductDto>(`/products/${id}`);
   return toProduct(data);
 }
+
+export async function getProductQuote(id: string) { const { data } = await httpClient.get<{ variantId: string }>(`/products/${id}/quote`); return data; }

@@ -17,7 +17,8 @@ public sealed class CheckoutHappyPathTests
     public async Task Preview_uses_the_customer_cart_and_returns_server_calculated_totals()
     {
         var service = new CheckoutService(new FixedCartProvider(), new FixedQuoteProvider(),
-            new DeterministicCheckoutPricingCalculator(), new DeterministicCheckoutInventoryValidator());
+            new DeterministicCheckoutPricingCalculator(), new DeterministicCheckoutInventoryValidator(),
+            new NoPromotions());
 
         var preview = await service.PreviewAsync(CustomerId, Details());
 
@@ -37,8 +38,8 @@ public sealed class CheckoutHappyPathTests
         var submissions = new MemorySubmissionStore();
         var publisher = new CountingPublisher();
         var unitOfWork = new CountingUnitOfWork();
-        var handler = new CreateOrderHandler(orders, submissions, unitOfWork, new FixedQuoteProvider(), publisher,
-            NullLogger<CreateOrderHandler>.Instance);
+        var handler = new CreateOrderHandler(orders, submissions, unitOfWork, new FixedQuoteProvider(),
+            new NoPromotions(), publisher, NullLogger<CreateOrderHandler>.Instance);
         var calculatedAt = DateTimeOffset.Parse("2026-08-20T12:00:00Z");
         var snapshot = new OrderCheckoutSnapshot("buyer@example.com", "Buyer", "1 Billing Road", "Standard",
             "card_ref_1", 0m, calculatedAt);
@@ -76,6 +77,29 @@ public sealed class CheckoutHappyPathTests
             CancellationToken cancellationToken = default) => Task.FromResult(new TrustedProductQuote(ProductId, VariantId,
             "SKU-1", "Trusted product", new Money(50m, "USD"),
             Guid.Parse("40000000-0000-0000-0000-000000000001"), calculationTimeUtc));
+    }
+
+    private sealed class NoPromotions : IPromotionPricingProvider
+    {
+        public Task<PromotionPricingResult> EvaluateAsync(
+            PromotionPricingRequest request,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PromotionPricingResult(0m, false, [], []));
+
+        public Task ReserveAsync(PromotionPricingRequest request, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task ConsumeAsync(
+            Guid promotionId,
+            Guid customerId,
+            Guid orderId,
+            CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task ReleaseAsync(
+            Guid promotionId,
+            Guid customerId,
+            Guid orderId,
+            CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private sealed class MemoryOrderRepository : IOrderRepository

@@ -286,6 +286,39 @@ public sealed class PublicCatalogApiTests
         Assert.Equal(Now, quote.GetProperty("calculatedAtUtc").GetDateTimeOffset());
     }
 
+    [Fact]
+    public async Task VariantSnapshotBatchReturnsCurrentPublishedVariantAndOmitsMissingVariant()
+    {
+        await using var factory = new PublicCatalogApiFactory(Now);
+        using var client = factory.CreateClient();
+        var scenario = CatalogScenario.Create();
+        var availabilityAsOf = Now.AddMinutes(-1);
+        await factory.SeedAsync(
+            scenario.AllProducts,
+            new VariantAvailabilityProjection(
+                scenario.DefaultVariant.Id,
+                scenario.DefaultVariant.Sku.Value,
+                "InStock",
+                4,
+                availabilityAsOf,
+                availabilityAsOf));
+        var missing = Guid.NewGuid();
+
+        using var response = await client.PostAsJsonAsync("/api/v2/products/variant-snapshots", new
+        {
+            variantIds = new[] { scenario.DefaultVariant.Id, missing }
+        });
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var payload = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var item = Assert.Single(payload.GetProperty("items").EnumerateArray());
+
+        Assert.Equal(scenario.Published.Id, item.GetProperty("productId").GetGuid());
+        Assert.Equal(scenario.DefaultVariant.Id, item.GetProperty("variantId").GetGuid());
+        Assert.Equal(25m, item.GetProperty("unitPrice").GetDecimal());
+        Assert.Equal("InStock", item.GetProperty("availability").GetString());
+        Assert.True(item.GetProperty("isSellable").GetBoolean());
+    }
+
     private sealed record CatalogScenario(
         Brand Brand,
         Category Category,

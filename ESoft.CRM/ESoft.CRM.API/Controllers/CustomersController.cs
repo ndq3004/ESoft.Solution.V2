@@ -37,7 +37,7 @@ public sealed class CustomersController(IMediator mediator, ICurrentPrincipal pr
     public async Task<ActionResult<PreferencesResponse>> UpdatePreferences(UpdatePreferencesRequest request, CancellationToken ct)
     {
         var c = await Customer(true, ct); if (c is null) return NotFound(); if (!Match(c.Version)) return Stale();
-        c.UpdatePreferences(request.Locale, request.MarketingEmailsEnabled);
+        c.UpdatePreferences(request.Locale, request.MarketingEmailsEnabled, request.WishlistPriceDropEmailsEnabled, request.WishlistBackInStockEmailsEnabled);
         try { await db.SaveChangesAsync(ct); } catch (DbUpdateConcurrencyException) { return Stale(); }
         Etag(c.Version); return Ok(Prefs(c));
     }
@@ -103,6 +103,6 @@ public sealed class CustomersController(IMediator mediator, ICurrentPrincipal pr
     private ActionResult Stale() => Conflict(new ProblemDetails { Title = "The resource was changed by another request.", Status = StatusCodes.Status409Conflict });
     private void Etag(long version) => Response.Headers.ETag = $"\"{version}\"";
     private static ProfileResponse Profile(Customer x) => new(x.Id, x.Name, x.Email, x.Version);
-    private static PreferencesResponse Prefs(Customer x) => new(x.Locale, x.MarketingEmailsEnabled, x.Version);
+    private static PreferencesResponse Prefs(Customer x) => new(x.Locale, x.MarketingEmailsEnabled, x.Version, x.WishlistPriceDropEmailsEnabled, x.WishlistBackInStockEmailsEnabled);
     private static AddressResponse ToResponse(CustomerAddress x) => new(x.Id, x.Label, x.Recipient, x.Line1, x.City, x.PostalCode, x.CountryCode, x.CanShip, x.CanBill, x.IsDefaultShipping, x.IsDefaultBilling, x.Version);
 }

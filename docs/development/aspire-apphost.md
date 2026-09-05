@@ -39,6 +39,28 @@ AppHost creates database resources and injects connection strings, but it does
 not run EF migrations. Apply reviewed migrations explicitly before expecting
 database-backed services to become ready.
 
+## Database mode
+
+`AppHost:DatabaseMode` applies to every AppHost profile and accepts:
+
+- `Managed` (default): AppHost creates and manages the SQL Server container.
+- `Local`: AppHost uses one base connection string for SQL Server running on
+  the development machine and does not create the SQL Server container.
+
+For local SQL Server, keep the base connection string outside source control:
+
+```powershell
+dotnet user-secrets set "AppHost:DatabaseMode" "Local" --project ESoft.AppHost
+dotnet user-secrets set "ConnectionStrings:LocalSqlServer" "Server=.\SQLEXPRESS;Integrated Security=True;TrustServerCertificate=True" --project ESoft.AppHost
+dotnet run --project ESoft.AppHost
+```
+
+The base connection string must not select a database. AppHost appends the
+service-owned database names `ESoft_Products`, `ESoft_Orders`,
+`ESoft_Promotions`, `ESoft_Payments`, `ESoft_Inventory`, and `ESoft_Shipping`
+as required by the selected profile. AppHost does not start, stop, create, or
+migrate databases on the local SQL Server.
+
 ## OrderStress profile
 
 OrderStress starts only the Order critical path: Gateway, Products, Orders,
